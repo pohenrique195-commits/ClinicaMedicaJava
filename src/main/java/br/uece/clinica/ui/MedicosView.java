@@ -112,6 +112,7 @@ class MedicosView extends VBox {
                 card.getChildren().add(Util.label("“" + recente.getTexto() + "”", "citacao"));
             }
         }
+        card.getChildren().add(Util.label("Atende: " + m.resumoDeAtendimento(), "dica"));
         if (!usarPlano()) {
             card.getChildren().add(Util.label("Consulta particular: " + Util.dinheiro(m.getValorConsulta()), "dica"));
         }

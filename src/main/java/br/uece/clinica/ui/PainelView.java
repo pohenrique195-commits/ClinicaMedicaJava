@@ -52,7 +52,6 @@ class PainelView extends BorderPane {
 
     Clinica clinica() { return app.getClinica(); }
 
-
     Paciente paciente() { return paciente; }
 
     void irParaMedicos() { exibir(btnMedicos, new MedicosView(this)); }

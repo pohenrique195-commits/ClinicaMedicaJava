@@ -25,7 +25,6 @@ public class Mensagem {
 
     public Mensagem(String titulo, String texto) { this(titulo, texto, null); }
 
-
     public String getId() { return id; }
     public String getTitulo() { return titulo; }
     public String getTexto() { return texto; }

@@ -7,6 +7,8 @@ import br.uece.clinica.model.planos.Plano;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class Medico {
     private final String nome;
@@ -15,15 +17,43 @@ public class Medico {
     private final Especialidade especialidade;
     private final double valorBase;
     private final ArrayList<Avaliacao> avaliacoes;
+    private final String senhaHash;
 
     public Medico(String nome, String CRM, Especialidade especialidade,
                   ArrayList<Planos> planosAtendidos, double valorBase) {
+        this(nome, CRM, especialidade, planosAtendidos, valorBase, null);
+    }
+
+    public Medico(String nome, String CRM, Especialidade especialidade,
+                  ArrayList<Planos> planosAtendidos, double valorBase, String senha) {
         this.nome = nome;
         this.CRM = CRM;
         this.especialidade = especialidade;
-        this.planosAtendidos = (planosAtendidos == null) ? new ArrayList<>() : planosAtendidos;
+        this.planosAtendidos = new ArrayList<>();
+        if (planosAtendidos != null) {
+            for (Planos p : planosAtendidos) {
+                if (especialidade.aceitaPlano(p) && !this.planosAtendidos.contains(p)) this.planosAtendidos.add(p);
+            }
+        }
         this.valorBase = valorBase;
         this.avaliacoes = new ArrayList<>();
+        this.senhaHash = (senha == null) ? null : Senha.gerarHash(senha);
+    }
+
+    public boolean autenticar(String senhaInformada) {
+        return senhaHash != null && Senha.confere(senhaInformada, senhaHash);
+    }
+
+    public static String normalizarCrm(String crm) {
+        if (crm == null) return "";
+        String t = crm.trim().toUpperCase().replaceAll("\\s+", " ");
+        if (t.matches("\\d+")) return "CRM/CE " + t;
+        Matcher m = Pattern.compile("^CRM\\s*[/\\-]?\\s*([A-Z]{2})\\s*[/\\- ]?\\s*(\\d{1,7})$").matcher(t);
+        return m.matches() ? "CRM/" + m.group(1) + " " + m.group(2) : t;
+    }
+
+    public static boolean crmValido(String crmNormalizado) {
+        return crmNormalizado != null && crmNormalizado.matches("CRM/[A-Z]{2} \\d{1,7}");
     }
 
     public String getNome() { return nome; }
@@ -54,6 +84,15 @@ public class Medico {
 
     public Avaliacao getAvaliacaoMaisRecente() {
         return avaliacoes.isEmpty() ? null : avaliacoes.get(avaliacoes.size() - 1);
+    }
+
+    public String resumoDeAtendimento() {
+        StringBuilder s = new StringBuilder("Particular");
+        for (Planos p : planosAtendidos) s.append(", ").append(p.getNome());
+        int limite = especialidade.getLimiteDiario();
+        s.append(" · até ").append(limite).append(limite == 1 ? " consulta" : " consultas").append(" por dia");
+        if (!especialidade.getRestricao().isEmpty()) s.append(" · ").append(especialidade.getRestricao());
+        return s.toString();
     }
 
     @Override

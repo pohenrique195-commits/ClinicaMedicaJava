@@ -37,6 +37,10 @@ class ClinicaTest {
         dia = LocalDate.now().plusDays(5);
     }
 
+    private Paciente crianca(String nome, String cpf) throws ClinicaException {
+        return clinica.cadastrarPaciente(nome, LocalDate.now().minusYears(10), cpf, "1234", null);
+    }
+
     private Paciente novo(String nome, String cpf) throws ClinicaException {
         return clinica.cadastrarPaciente(nome, LocalDate.of(1990, 1, 1), cpf, "1234", null);
     }
@@ -50,9 +54,9 @@ class ClinicaTest {
 
     @Test
     void pediatriaTemLimiteDeDuasConsultas() throws ClinicaException {
-        clinica.agendar(novo("A", "11111111111"), pediatra, dia, false);
-        clinica.agendar(novo("B", "22222222222"), pediatra, dia, false);
-        Paciente c = novo("C", "33333333333");
+        clinica.agendar(crianca("A", "11111111111"), pediatra, dia, false);
+        clinica.agendar(crianca("B", "22222222222"), pediatra, dia, false);
+        Paciente c = crianca("C", "33333333333");
         assertThrows(AgendaLotadaException.class, () -> clinica.agendar(c, pediatra, dia, false));
         assertEquals(2, clinica.limiteDiario(pediatra));
         assertEquals(3, clinica.limiteDiario(cardio));
@@ -129,7 +133,7 @@ class ClinicaTest {
 
     @Test
     void limiteMensalDoPlanoEhRespeitado() throws ClinicaException {
-        Paciente p = clinica.cadastrarPaciente("Ana", LocalDate.of(1990, 1, 1), "12345678901", "1234", new Standard());
+        Paciente p = clinica.cadastrarPaciente("Ana", LocalDate.now().minusYears(10), "12345678901", "1234", new Standard());
         LocalDate base = LocalDate.now().plusDays(40).withDayOfMonth(1);
         for (int i = 0; i < 3; i++) clinica.agendar(p, pediatra, base.plusDays(i), true);
         assertEquals(0, p.consultasPlanoDisponiveis(java.time.YearMonth.from(base)));
@@ -146,7 +150,7 @@ class ClinicaTest {
 
     @Test
     void filtroDePlanoMostraSoMedicosQueAtendem() throws ClinicaException {
-        Paciente p = clinica.cadastrarPaciente("Ana", LocalDate.of(1990, 1, 1), "12345678901", "1234", new Standard());
+        Paciente p = clinica.cadastrarPaciente("Ana", LocalDate.now().minusYears(10), "12345678901", "1234", new Standard());
         assertEquals(1, clinica.buscarMedicos("", p, true).size());
         assertEquals(2, clinica.buscarMedicos("", p, false).size());
         assertEquals(1, clinica.buscarMedicos("cardio", p, false).size());

@@ -43,3 +43,6 @@
 .table-cell { -fx-alignment: center-left; }
 .table-row-cell:empty { -fx-background-color: transparent; -fx-border-color: transparent; }
 .table-row-cell:empty .table-cell { -fx-border-color: transparent; }
+.kpi-valor { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #0e6e78; }
+.barra { -fx-background-color: #0e7c86; -fx-background-radius: 4; }
+.card-clicavel:hover { -fx-border-color: #0e7c86; }

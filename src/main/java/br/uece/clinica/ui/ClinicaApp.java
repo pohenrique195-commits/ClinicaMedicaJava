@@ -1,5 +1,6 @@
 package br.uece.clinica.ui;
 
+import br.uece.clinica.model.Medico;
 import br.uece.clinica.model.Paciente;
 import br.uece.clinica.service.Clinica;
 import br.uece.clinica.service.DadosExemplo;
@@ -40,7 +41,13 @@ public class ClinicaApp extends Application {
 
     void mostrarLogin(String cpfPreenchido) { trocar(new LoginView(this, cpfPreenchido)); }
 
+    void mostrarLoginMedico(String crmPreenchido) { trocar(new LoginView(this, "", crmPreenchido, true)); }
+
     void mostrarCadastro() { trocar(new CadastroView(this)); }
 
+    void mostrarCadastroMedico() { trocar(new CadastroMedicoView(this)); }
+
     void entrar(Paciente paciente) { trocar(new PainelView(this, paciente)); }
+
+    void entrarMedico(Medico medico) { trocar(new PainelMedicoView(this, medico)); }
 }

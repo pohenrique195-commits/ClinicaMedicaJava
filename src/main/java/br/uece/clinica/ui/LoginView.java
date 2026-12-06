@@ -1,6 +1,7 @@
 package br.uece.clinica.ui;
 
 import br.uece.clinica.exception.ClinicaException;
+import br.uece.clinica.model.Medico;
 import br.uece.clinica.model.Paciente;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -11,50 +12,90 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 class LoginView extends StackPane {
+    private static final String SUBTITULO_PACIENTE = "Agende consultas, acompanhe seu prontuário e suas contas.";
+    private static final String SUBTITULO_MEDICO = "Gerencie sua agenda, seus atendimentos e seus pacientes.";
+
     LoginView(ClinicaApp app, String cpfInicial) {
+        this(app, cpfInicial, "", false);
+    }
+
+    LoginView(ClinicaApp app, String cpfInicial, String crmInicial, boolean abrirNaAbaMedico) {
         getStyleClass().add("fundo");
 
         TextField cpf = new TextField(cpfInicial);
         cpf.setPromptText("000.000.000-00");
-        PasswordField senha = new PasswordField();
-        Button entrar = Util.botao("Entrar", "btn-primario");
-        entrar.setMaxWidth(Double.MAX_VALUE);
-        entrar.setDefaultButton(true);
-        Button cadastrar = Util.botao("Cadastrar paciente", "link");
+        PasswordField senhaPaciente = new PasswordField();
+        Button entrarPaciente = Util.botao("Entrar", "btn-primario");
+        entrarPaciente.setMaxWidth(Double.MAX_VALUE);
+        Button cadastrarPaciente = Util.botao("Cadastrar paciente", "link");
 
-        entrar.setOnAction(e -> {
+        entrarPaciente.setOnAction(e -> {
             try {
-                Paciente p = app.getClinica().loginPaciente(cpf.getText(), senha.getText());
+                Paciente p = app.getClinica().loginPaciente(cpf.getText(), senhaPaciente.getText());
                 app.entrar(p);
             } catch (ClinicaException ex) {
                 Util.erro(ex.getMessage());
-                senha.clear();
-                senha.requestFocus();
+                senhaPaciente.clear();
+                senhaPaciente.requestFocus();
             }
         });
-        cadastrar.setOnAction(e -> app.mostrarCadastro());
+        cadastrarPaciente.setOnAction(e -> app.mostrarCadastro());
 
         VBox formPaciente = new VBox(8,
                 Util.label("CPF (seu usuário)", "rotulo"), cpf,
-                Util.label("Senha", "rotulo"), senha,
-                entrar,
-                Util.label("Demonstração: CPF 111.111.111-11 · senha 1234", "dica"));
+                Util.label("Senha", "rotulo"), senhaPaciente,
+                entrarPaciente,
+                Util.label("Demonstração: CPF 111.111.111-11 · senha 1234", "dica"),
+                rodape("Primeiro acesso?", cadastrarPaciente));
         formPaciente.setPadding(new Insets(16, 0, 0, 0));
 
+        TextField crm = new TextField(crmInicial);
+        crm.setPromptText("CRM/CE 00000");
+        PasswordField senhaMedico = new PasswordField();
+        Button entrarMedico = Util.botao("Entrar", "btn-primario");
+        entrarMedico.setMaxWidth(Double.MAX_VALUE);
+        Button cadastrarMedico = Util.botao("Cadastrar médico", "link");
+
+        entrarMedico.setOnAction(e -> {
+            try {
+                Medico m = app.getClinica().loginMedico(crm.getText(), senhaMedico.getText());
+                app.entrarMedico(m);
+            } catch (ClinicaException ex) {
+                Util.erro(ex.getMessage());
+                senhaMedico.clear();
+                senhaMedico.requestFocus();
+            }
+        });
+        cadastrarMedico.setOnAction(e -> app.mostrarCadastroMedico());
+
+        VBox formMedico = new VBox(8,
+                Util.label("CRM (seu usuário)", "rotulo"), crm,
+                Util.label("Senha", "rotulo"), senhaMedico,
+                entrarMedico,
+                Util.label("Demonstração: CRM/CE 10001 · senha 1234", "dica"),
+                rodape("Primeiro acesso?", cadastrarMedico));
+        formMedico.setPadding(new Insets(16, 0, 0, 0));
+
         Tab abaPaciente = new Tab("Paciente", formPaciente);
-        Tab abaMedico = new Tab("Médico", new VBox(Util.label("Área do médico em desenvolvimento.", "subtitulo")));
+        Tab abaMedico = new Tab("Médico", formMedico);
         abaPaciente.setClosable(false);
         abaMedico.setClosable(false);
-        abaMedico.setDisable(true);
         TabPane abas = new TabPane(abaPaciente, abaMedico);
 
-        HBox rodape = new HBox(6, Util.label("Primeiro acesso?", "subtitulo"), cadastrar);
-        rodape.setAlignment(Pos.CENTER);
+        Label subtitulo = Util.label(SUBTITULO_PACIENTE, "subtitulo");
+        abas.getSelectionModel().selectedItemProperty().addListener((o, antiga, atual) -> {
+            boolean medico = atual == abaMedico;
+            subtitulo.setText(medico ? SUBTITULO_MEDICO : SUBTITULO_PACIENTE);
+            entrarPaciente.setDefaultButton(!medico);
+            entrarMedico.setDefaultButton(medico);
+        });
+        if (abrirNaAbaMedico) {
+            abas.getSelectionModel().select(abaMedico);
+        } else {
+            entrarPaciente.setDefaultButton(true);
+        }
 
-        VBox cartao = Util.card(
-                Util.label("Clínica NOME", "titulo"),
-                Util.label("Agende consultas, acompanhe seu prontuário e suas contas.", "subtitulo"),
-                abas, rodape);
+        VBox cartao = Util.card(Util.label("Clínica NOME", "titulo"), subtitulo, abas);
         cartao.setMaxWidth(420);
         cartao.setMaxHeight(Region.USE_PREF_SIZE);
         cartao.setSpacing(12);
@@ -62,5 +103,11 @@ class LoginView extends StackPane {
 
         setAlignment(Pos.CENTER);
         getChildren().add(cartao);
+    }
+
+    private HBox rodape(String texto, Button link) {
+        HBox caixa = new HBox(6, Util.label(texto, "subtitulo"), link);
+        caixa.setAlignment(Pos.CENTER);
+        return caixa;
     }
 }

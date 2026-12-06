@@ -3,7 +3,9 @@ package br.uece.clinica.service;
 import br.uece.clinica.exception.AgendaLotadaException;
 import br.uece.clinica.exception.ClinicaException;
 import br.uece.clinica.model.*;
+import br.uece.clinica.model.enums.Planos;
 import br.uece.clinica.model.enums.StatusConsulta;
+import br.uece.clinica.model.especialidades.Especialidade;
 import br.uece.clinica.model.planos.Plano;
 
 import java.text.Normalizer;
@@ -13,19 +15,58 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class Clinica {
-
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    public record EntradaFila(Paciente paciente, LocalDate inscritoEm) {}
 
     private final List<Paciente> pacientes = new ArrayList<>();
     private final List<Medico> medicos = new ArrayList<>();
     private final List<Consulta> consultas = new ArrayList<>();
-    private final Map<String, LinkedList<Paciente>> listasEspera = new HashMap<>();
+    private final Map<String, LinkedList<EntradaFila>> listasEspera = new HashMap<>();
 
     public void adicionarMedico(Medico medico) { medicos.add(medico); }
 
     public List<Medico> getMedicos() { return Collections.unmodifiableList(medicos); }
 
     public List<Consulta> getConsultas() { return Collections.unmodifiableList(consultas); }
+
+    public Medico cadastrarMedico(String nome, String crm, Especialidade especialidade,
+                                  Collection<Planos> planosAtendidos, double valorBase,
+                                  String senha) throws ClinicaException {
+        if (nome == null || nome.isBlank()) throw new ClinicaException("Informe o nome completo.");
+        String crmNormalizado = Medico.normalizarCrm(crm);
+        if (!Medico.crmValido(crmNormalizado))
+            throw new ClinicaException("Informe o CRM no formato CRM/CE 00000.");
+        if (buscarMedicoPorCrm(crmNormalizado) != null)
+            throw new ClinicaException("Já existe um médico cadastrado com este CRM.");
+        if (especialidade == null) throw new ClinicaException("Escolha a especialidade.");
+        if (planosAtendidos != null) {
+            for (Planos p : planosAtendidos) {
+                if (!especialidade.aceitaPlano(p))
+                    throw new ClinicaException("A especialidade " + especialidade.getNome()
+                            + " não atende o plano " + p.getNome() + ".");
+            }
+        }
+        if (valorBase < 0) throw new ClinicaException("O valor-base da consulta não pode ser negativo.");
+        if (senha == null || senha.length() < 4) throw new ClinicaException("A senha deve ter pelo menos 4 caracteres.");
+
+        Medico m = new Medico(nome.trim(), crmNormalizado, especialidade,
+                planosAtendidos == null ? new ArrayList<>() : new ArrayList<>(new LinkedHashSet<>(planosAtendidos)),
+                valorBase, senha);
+        medicos.add(m);
+        return m;
+    }
+
+    public Medico loginMedico(String crm, String senha) throws ClinicaException {
+        Medico m = buscarMedicoPorCrm(Medico.normalizarCrm(crm));
+        if (m == null || !m.autenticar(senha)) throw new ClinicaException("CRM ou senha inválidos.");
+        return m;
+    }
+
+    private Medico buscarMedicoPorCrm(String crm) {
+        for (Medico m : medicos) if (m.getCRM().equals(crm)) return m;
+        return null;
+    }
 
     public Paciente cadastrarPaciente(String nome, LocalDate nascimento, String cpf,
                                       String senha, Plano plano) throws ClinicaException {
@@ -60,7 +101,8 @@ public class Clinica {
             boolean bate = t.isEmpty() || normalizar(m.getNome()).contains(t)
                     || normalizar(m.getEspecialidade().getNome()).contains(t);
             boolean planoOk = !(usarPlano && paciente.getPlano().temCobertura()) || m.atende(paciente.getPlano());
-            if (bate && planoOk) resultado.add(m);
+            boolean pacienteOk = m.getEspecialidade().aceitaPaciente(paciente);
+            if (bate && planoOk && pacienteOk) resultado.add(m);
         }
         return resultado;
     }
@@ -97,6 +139,7 @@ public class Clinica {
         validarData(data);
         if (temConsultaAtiva(paciente, medico, data))
             throw new ClinicaException("Você já tem consulta com " + medico.getNome() + " em " + data.format(FMT) + ".");
+        validarPacienteAceito(medico, paciente);
         if (usarPlano) validarUsoDoPlano(paciente, medico, data);
         if (vagasLivres(medico, data) == 0)
             throw new AgendaLotadaException("A agenda de " + data.format(FMT) + " está lotada ("
@@ -111,6 +154,11 @@ public class Clinica {
     private void validarData(LocalDate data) throws ClinicaException {
         if (data == null) throw new ClinicaException("Escolha uma data.");
         if (data.isBefore(LocalDate.now())) throw new ClinicaException("Não é possível agendar em uma data passada.");
+    }
+
+    private void validarPacienteAceito(Medico medico, Paciente paciente) throws ClinicaException {
+        String motivo = medico.getEspecialidade().motivoDeRecusa(paciente);
+        if (motivo != null) throw new ClinicaException(motivo);
     }
 
     private void validarUsoDoPlano(Paciente paciente, Medico medico, LocalDate data) throws ClinicaException {
@@ -135,17 +183,30 @@ public class Clinica {
         validarData(data);
         if (temConsultaAtiva(paciente, medico, data))
             throw new ClinicaException("Você já tem consulta com " + medico.getNome() + " nesta data.");
+        validarPacienteAceito(medico, paciente);
         if (vagasLivres(medico, data) > 0)
             throw new ClinicaException("Há vagas livres nesta data: agende normalmente.");
-        LinkedList<Paciente> fila = listasEspera.computeIfAbsent(chave(medico, data), k -> new LinkedList<>());
-        if (fila.contains(paciente)) throw new ClinicaException("Você já está na lista de espera desta data.");
-        fila.addLast(paciente);
+        LinkedList<EntradaFila> fila = listasEspera.computeIfAbsent(chave(medico, data), k -> new LinkedList<>());
+        if (fila.stream().anyMatch(e -> e.paciente() == paciente))
+            throw new ClinicaException("Você já está na lista de espera desta data.");
+        fila.addLast(new EntradaFila(paciente, LocalDate.now()));
         return fila.size();
     }
 
     public int posicaoNaFila(Paciente paciente, Medico medico, LocalDate data) {
-        LinkedList<Paciente> fila = listasEspera.get(chave(medico, data));
-        return fila == null ? 0 : fila.indexOf(paciente) + 1;
+        LinkedList<EntradaFila> fila = listasEspera.get(chave(medico, data));
+        if (fila == null) return 0;
+        int i = 1;
+        for (EntradaFila e : fila) {
+            if (e.paciente() == paciente) return i;
+            i++;
+        }
+        return 0;
+    }
+
+    public List<EntradaFila> getListaEspera(Medico medico, LocalDate data) {
+        LinkedList<EntradaFila> fila = listasEspera.get(chave(medico, data));
+        return fila == null ? List.of() : List.copyOf(fila);
     }
 
     public void sairDaListaEspera(Paciente paciente, Medico medico, LocalDate data) {
@@ -153,8 +214,8 @@ public class Clinica {
     }
 
     private void removerDaFila(Paciente p, Medico m, LocalDate d) {
-        LinkedList<Paciente> fila = listasEspera.get(chave(m, d));
-        if (fila != null) fila.remove(p);
+        LinkedList<EntradaFila> fila = listasEspera.get(chave(m, d));
+        if (fila != null) fila.removeIf(e -> e.paciente() == p);
     }
 
     public void cancelar(Paciente paciente, Consulta consulta) throws ClinicaException {
@@ -168,9 +229,9 @@ public class Clinica {
     }
 
     private void promoverPrimeiroDaFila(Medico medico, LocalDate data) {
-        LinkedList<Paciente> fila = listasEspera.get(chave(medico, data));
+        LinkedList<EntradaFila> fila = listasEspera.get(chave(medico, data));
         while (fila != null && !fila.isEmpty() && vagasLivres(medico, data) > 0) {
-            Paciente proximo = fila.pollFirst();
+            Paciente proximo = fila.pollFirst().paciente();
             if (temConsultaAtiva(proximo, medico, data)) continue;
             boolean usaPlano = medico.atende(proximo.getPlano())
                     && proximo.consultasPlanoDisponiveis(YearMonth.from(data)) > 0;
@@ -198,5 +259,100 @@ public class Clinica {
         paciente.adicionarMensagem(new Mensagem("Pagamento confirmado",
                 "A conta de " + conta.getConsulta().getData().format(FMT) + " ("
                         + conta.getConsulta().getMedico().getNome() + ") está PAGA."));
+    }
+
+    public List<Consulta> consultasDoDia(Medico medico, LocalDate data) {
+        List<Consulta> resultado = new ArrayList<>();
+        for (Consulta c : consultas) {
+            if (c.getMedico() == medico && c.getData().equals(data) && c.getEstado() != StatusConsulta.CANCELADA) {
+                resultado.add(c);
+            }
+        }
+        return resultado;
+    }
+
+    public void realizarConsulta(Medico medico, Consulta consulta, String sintomas, String diagnostico,
+                                 String tratamento, String medicamentos, String exames,
+                                 String observacao) throws ClinicaException {
+        if (!consultas.contains(consulta)) throw new ClinicaException("Consulta inexistente.");
+        if (consulta.getMedico() != medico)
+            throw new ClinicaException("Esta consulta pertence a outro médico.");
+        if (sintomas == null || sintomas.isBlank()) throw new ClinicaException("Registre os sintomas do paciente.");
+        if (diagnostico == null || diagnostico.isBlank()) throw new ClinicaException("Registre o diagnóstico.");
+        consulta.realizar(sintomas.trim(), diagnostico.trim(), limpo(tratamento), limpo(medicamentos),
+                limpo(exames), limpo(observacao));
+    }
+
+    private static String limpo(String s) { return s == null ? "" : s.trim(); }
+
+    public boolean medicoAutorizado(Medico medico, Paciente paciente) {
+        for (Consulta c : paciente.getConsultas()) {
+            if (c.getMedico() == medico && c.getEstado() != StatusConsulta.CANCELADA) return true;
+        }
+        return false;
+    }
+
+    public List<Paciente> pacientesDoMedico(Medico medico, String termo) {
+        String t = normalizar(termo);
+        Set<Paciente> unicos = new LinkedHashSet<>();
+        for (Consulta c : consultas) {
+            if (c.getMedico() == medico && c.getEstado() != StatusConsulta.CANCELADA
+                    && (t.isEmpty() || normalizar(c.getPaciente().getNome()).contains(t))) {
+                unicos.add(c.getPaciente());
+            }
+        }
+        List<Paciente> lista = new ArrayList<>(unicos);
+        lista.sort(Comparator.comparing(p -> normalizar(p.getNome())));
+        return lista;
+    }
+
+    public List<Prontuario> historicoDoPaciente(Medico medico, Paciente paciente) throws ClinicaException {
+        if (!medicoAutorizado(medico, paciente))
+            throw new ClinicaException("Acesso restrito: você não está autorizado a atender este paciente.");
+        List<Prontuario> historico = new ArrayList<>(paciente.getHistorico());
+        historico.sort(Comparator.comparing(Prontuario::getData).reversed());
+        return historico;
+    }
+
+    public Estatisticas estatisticas() {
+        int realizadas = 0;
+        Map<String, Integer> procura = new TreeMap<>();
+        Map<Medico, Integer> porMedico = new LinkedHashMap<>();
+        for (Medico m : medicos) porMedico.put(m, 0);
+        for (Consulta c : consultas) {
+            if (c.getEstado() == StatusConsulta.CANCELADA) continue;
+            procura.merge(c.getMedico().getEspecialidade().getNome(), 1, Integer::sum);
+            if (c.getEstado() == StatusConsulta.REALIZADA) {
+                realizadas++;
+                porMedico.merge(c.getMedico(), 1, Integer::sum);
+            }
+        }
+
+        double soma = 0;
+        int totalAvaliacoes = 0;
+        Medico melhor = null;
+        for (Medico m : medicos) {
+            for (Avaliacao a : m.getAvaliacoes()) {
+                soma += a.getNota();
+                totalAvaliacoes++;
+            }
+            if (m.getTotalAvaliacoes() == 0) continue;
+            if (melhor == null || m.getMediaAvaliacoes() > melhor.getMediaAvaliacoes()
+                    || (m.getMediaAvaliacoes() == melhor.getMediaAvaliacoes()
+                    && m.getTotalAvaliacoes() > melhor.getTotalAvaliacoes())) {
+                melhor = m;
+            }
+        }
+
+        String maisProcurada = null;
+        int maior = 0;
+        for (Map.Entry<String, Integer> e : procura.entrySet()) {
+            if (e.getValue() > maior) {
+                maior = e.getValue();
+                maisProcurada = e.getKey();
+            }
+        }
+        return new Estatisticas(realizadas, totalAvaliacoes == 0 ? 0 : soma / totalAvaliacoes, totalAvaliacoes,
+                melhor, maisProcurada, porMedico);
     }
 }
