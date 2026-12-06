@@ -2,7 +2,6 @@ package br.uece.clinica.model.enums;
 
 import br.uece.clinica.model.planos.Plano;
 
-/** Tipos de plano que um médico pode atender (usado em Medico.planosAtendidos). */
 public enum Planos {
     STANDARD("Standard"), ESSENCIAL("Essencial"), PREMIUM("Premium");
 
@@ -12,7 +11,6 @@ public enum Planos {
 
     public String getNome() { return nome; }
 
-    /** Converte um objeto Plano no enum correspondente; null para "Não tenho plano". */
     public static Planos de(Plano plano) {
         if (plano == null) return null;
         for (Planos p : values()) {

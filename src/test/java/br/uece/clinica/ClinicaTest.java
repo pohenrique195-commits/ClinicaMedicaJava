@@ -20,7 +20,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ClinicaTest {
-
     private Clinica clinica;
     private Medico cardio;
     private Medico pediatra;
@@ -74,7 +73,7 @@ class ClinicaTest {
         assertEquals(StatusConsulta.AGENDADA, primeiro.getConsultas().get(0).getEstado());
         assertEquals(1, primeiro.getMensagensNaoLidas());
         assertEquals(0, segundo.getConsultas().size());
-        assertEquals(1, clinica.posicaoNaFila(segundo, cardio, dia));   // subiu na fila
+        assertEquals(1, clinica.posicaoNaFila(segundo, cardio, dia));
         assertEquals(0, clinica.vagasLivres(cardio, dia));
     }
 
@@ -99,7 +98,7 @@ class ClinicaTest {
     void avaliacaoSoEmRealizadaEUmaPorConsulta() throws ClinicaException {
         Paciente p = novo("P", "12345678901");
         Consulta c = clinica.agendar(p, cardio, dia, false);
-        assertThrows(ClinicaException.class, () -> clinica.avaliar(p, c, 5, "x"));   // ainda AGENDADA
+        assertThrows(ClinicaException.class, () -> clinica.avaliar(p, c, 5, "x"));
         c.realizar("a", "b", "c", "d", "e", "f");
         clinica.avaliar(p, c, 4, "bom");
         assertThrows(ClinicaException.class, () -> clinica.avaliar(p, c, 5, "de novo"));
@@ -114,7 +113,7 @@ class ClinicaTest {
         c.realizar("a", "b", "c", "d", "e", "f");
         Conta conta = c.getPagamento();
         assertNotNull(conta);
-        assertEquals(120.0, conta.getValor(), 0.001);            // Cardiologia: regra própria de preço
+        assertEquals(120.0, conta.getValor(), 0.001);
         clinica.pagar(p, conta);
         assertTrue(conta.isPaga());
         assertThrows(ClinicaException.class, () -> clinica.pagar(p, conta));
@@ -135,7 +134,7 @@ class ClinicaTest {
         for (int i = 0; i < 3; i++) clinica.agendar(p, pediatra, base.plusDays(i), true);
         assertEquals(0, p.consultasPlanoDisponiveis(java.time.YearMonth.from(base)));
         assertThrows(ClinicaException.class, () -> clinica.agendar(p, pediatra, base.plusDays(5), true));
-        assertNotNull(clinica.agendar(p, pediatra, base.plusDays(5), false));   // particular continua liberado
+        assertNotNull(clinica.agendar(p, pediatra, base.plusDays(5), false));
     }
 
     @Test
@@ -148,15 +147,15 @@ class ClinicaTest {
     @Test
     void filtroDePlanoMostraSoMedicosQueAtendem() throws ClinicaException {
         Paciente p = clinica.cadastrarPaciente("Ana", LocalDate.of(1990, 1, 1), "12345678901", "1234", new Standard());
-        assertEquals(1, clinica.buscarMedicos("", p, true).size());    // só o pediatra atende Standard
-        assertEquals(2, clinica.buscarMedicos("", p, false).size());   // consulta particular: todos
+        assertEquals(1, clinica.buscarMedicos("", p, true).size());
+        assertEquals(2, clinica.buscarMedicos("", p, false).size());
         assertEquals(1, clinica.buscarMedicos("cardio", p, false).size());
     }
 
     @Test
     void loginECadastroValidam() throws ClinicaException {
         novo("Ana", "123.456.789-01");
-        assertThrows(ClinicaException.class, () -> novo("Outra", "12345678901"));     // CPF duplicado
+        assertThrows(ClinicaException.class, () -> novo("Outra", "12345678901"));
         assertThrows(ClinicaException.class, () -> clinica.loginPaciente("123.456.789-01", "errada"));
         assertEquals("Ana", clinica.loginPaciente("12345678901", "1234").getNome());
     }

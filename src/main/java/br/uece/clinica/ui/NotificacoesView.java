@@ -10,15 +10,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Passo 10: avisos (promoção da lista de espera, pagamentos, cancelamentos). */
 class NotificacoesView extends VBox {
-
     NotificacoesView(PainelView painel) {
         super(12);
         getChildren().add(Util.label("Notificações", "titulo"));
 
         List<Mensagem> mensagens = new ArrayList<>(painel.paciente().getMensagens());
-        Collections.reverse(mensagens);                       // mais recentes primeiro
+        Collections.reverse(mensagens);
         if (mensagens.isEmpty()) {
             getChildren().add(Util.label("Nenhuma notificação por enquanto.", "subtitulo"));
             return;

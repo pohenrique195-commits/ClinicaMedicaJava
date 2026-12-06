@@ -15,9 +15,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Passos 8 e 9: lista de prontuários e modal com o prontuário detalhado. */
 class ProntuarioView extends VBox {
-
     private final Paciente paciente;
 
     ProntuarioView(PainelView painel) {

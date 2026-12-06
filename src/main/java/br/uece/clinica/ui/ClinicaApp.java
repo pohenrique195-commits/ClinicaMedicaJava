@@ -9,7 +9,6 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 public class ClinicaApp extends Application {
-
     private Stage stage;
     private Clinica clinica;
 

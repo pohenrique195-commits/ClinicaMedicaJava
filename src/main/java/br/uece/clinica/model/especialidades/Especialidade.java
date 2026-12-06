@@ -1,6 +1,5 @@
 package br.uece.clinica.model.especialidades;
 
-
 public abstract class Especialidade {
     private final String nome;
 
@@ -8,9 +7,7 @@ public abstract class Especialidade {
 
     public String getNome() { return nome; }
 
-
     public int getLimiteDiario() { return 3; }
-
 
     public double calcularValor(double valorBase) { return valorBase; }
 }

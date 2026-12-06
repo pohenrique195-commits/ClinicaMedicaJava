@@ -11,9 +11,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.function.Supplier;
 
-/** Passo 2: cadastro de paciente (nome, nascimento, plano ou "Não tenho plano", CPF e senha). */
 class CadastroView extends StackPane {
-
     private final ToggleGroup grupoPlano = new ToggleGroup();
 
     CadastroView(ClinicaApp app) {

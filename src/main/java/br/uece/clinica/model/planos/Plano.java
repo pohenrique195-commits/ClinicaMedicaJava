@@ -14,6 +14,5 @@ public abstract class Plano {
 
     public abstract int getLimiteConsultas();
 
-
     public boolean temCobertura() { return getLimiteConsultas() > 0; }
 }

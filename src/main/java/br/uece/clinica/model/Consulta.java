@@ -36,14 +36,12 @@ public class Consulta {
     public Prontuario getProntuario() { return prontuario; }
     public Avaliacao getAvaliacao() { return avaliacao; }
 
-
     public void cancelar() throws ClinicaException {
         if (estado != StatusConsulta.AGENDADA) {
             throw new ClinicaException("Só é possível cancelar consultas AGENDADAS (esta está " + estado + ").");
         }
         estado = StatusConsulta.CANCELADA;
     }
-
 
     public void realizar(String sintomas, String diagnostico, String tratamento,
                          String medicamentos, String exames, String observacao) throws ClinicaException {

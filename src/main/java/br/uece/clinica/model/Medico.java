@@ -9,7 +9,6 @@ import java.util.Collections;
 import java.util.List;
 
 public class Medico {
-
     private final String nome;
     private final String CRM;
     private final ArrayList<Planos> planosAtendidos;
@@ -40,7 +39,6 @@ public class Medico {
         return tipo != null && planosAtendidos.contains(tipo);
     }
 
-
     public void adicionarAvaliacao(Avaliacao avaliacao) { avaliacoes.add(avaliacao); }
 
     public List<Avaliacao> getAvaliacoes() { return Collections.unmodifiableList(avaliacoes); }
@@ -53,7 +51,6 @@ public class Medico {
         for (Avaliacao a : avaliacoes) soma += a.getNota();
         return soma / avaliacoes.size();
     }
-
 
     public Avaliacao getAvaliacaoMaisRecente() {
         return avaliacoes.isEmpty() ? null : avaliacoes.get(avaliacoes.size() - 1);

@@ -21,9 +21,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
 
-/** Passos 5 a 7: consultas e contas, cancelar, avaliar e pagar. */
 class ConsultasView extends VBox {
-
     private static final double ALTURA_LINHA = 44;
 
     private final PainelView painel;
@@ -50,8 +48,6 @@ class ConsultasView extends VBox {
         getChildren().addAll(Util.label("Minhas consultas", "secao"), tabelaConsultas(),
                 Util.label("Minhas contas", "secao"), tabelaContas());
     }
-
-    // ================= consultas =================
 
     private TableView<Consulta> tabelaConsultas() {
         List<Consulta> ordenadas = new ArrayList<>(paciente.getConsultas());
@@ -104,8 +100,6 @@ class ConsultasView extends VBox {
         }
     }
 
-    // ================= avaliar (passo 6) =================
-
     private void avaliar(Consulta c) {
         Dialog<ButtonType> d = new Dialog<>();
         Util.estilizar(d);
@@ -147,7 +141,7 @@ class ConsultasView extends VBox {
                         comentario.getText());
             } catch (ClinicaException ex) {
                 Util.erro(ex.getMessage());
-                ev.consume();          // mantém o diálogo aberto para o usuário corrigir
+                ev.consume();
             }
         });
 
@@ -156,8 +150,6 @@ class ConsultasView extends VBox {
             painel.irParaConsultas();
         }
     }
-
-    // ================= contas / pagar (passo 7) =================
 
     private TableView<Conta> tabelaContas() {
         List<Conta> contas = new ArrayList<>(paciente.getContas());
@@ -224,8 +216,6 @@ class ConsultasView extends VBox {
         }
     }
 
-    // ================= helpers de tabela =================
-
     private <T> TableColumn<T, String> coluna(String titulo, Function<T, String> texto, double largura) {
         TableColumn<T, String> col = new TableColumn<>(titulo);
         col.setCellValueFactory(cd -> new ReadOnlyStringWrapper(texto.apply(cd.getValue())));
@@ -234,7 +224,6 @@ class ConsultasView extends VBox {
         return col;
     }
 
-    /** Coluna de texto cuja cor depende do valor (classe CSS = prefixo + valor em minúsculas). */
     private <T> TableColumn<T, String> colunaStatus(String titulo, Function<T, String> texto,
                                                     String prefixoCss, double largura) {
         TableColumn<T, String> col = coluna(titulo, texto, largura);
@@ -279,7 +268,7 @@ class ConsultasView extends VBox {
         t.setPrefHeight(h);
         t.setMinHeight(h);
         t.setMaxHeight(h);
-        // colunas fixas + a última ocupa o espaço restante (a política "constrained" ignora as larguras)
+
         List<? extends TableColumn<?, ?>> colunas = t.getColumns();
         double fixas = 0;
         for (int i = 0; i < colunas.size() - 1; i++) fixas += colunas.get(i).getPrefWidth();

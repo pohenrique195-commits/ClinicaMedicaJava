@@ -5,13 +5,12 @@ import java.time.LocalTime;
 import java.util.UUID;
 
 public class Mensagem {
-
     private final String id;
     private final String titulo;
     private final String texto;
     private final LocalDate data;
     private final LocalTime hora;
-    private final Medico remetente;   // pode ser null (mensagem do sistema)
+    private final Medico remetente;
     private boolean lida;
 
     public Mensagem(String titulo, String texto, Medico remetente) {
@@ -25,6 +24,7 @@ public class Mensagem {
     }
 
     public Mensagem(String titulo, String texto) { this(titulo, texto, null); }
+
 
     public String getId() { return id; }
     public String getTitulo() { return titulo; }

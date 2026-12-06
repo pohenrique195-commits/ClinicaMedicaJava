@@ -12,11 +12,10 @@ import java.util.Collections;
 import java.util.List;
 
 public class Paciente {
-
     private final String nome;
     private final LocalDate nascimento;
-    private final String cpf;          // somente dígitos
-    private final String senha;
+    private final String cpf;
+    private final String senhaHash;
     private final Plano plano;
     private final ArrayList<Consulta> consultas;
     private final ArrayList<Mensagem> mensagens;
@@ -26,13 +25,12 @@ public class Paciente {
         this.nome = nome;
         this.nascimento = nascimento;
         this.cpf = normalizarCpf(cpf);
-        this.senha = senha;
+        this.senhaHash = Senha.gerarHash(senha);
         this.plano = (plano == null) ? new SemPlano() : plano;
         this.consultas = new ArrayList<>();
         this.mensagens = new ArrayList<>();
         this.historico = new ArrayList<>();
     }
-
 
     public String getNome() { return nome; }
     public LocalDate getNascimento() { return nascimento; }
@@ -45,20 +43,19 @@ public class Paciente {
         return cpf.substring(0, 3) + "." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-" + cpf.substring(9);
     }
 
-
     public static String normalizarCpf(String cpf) {
         return cpf == null ? "" : cpf.replaceAll("\\D", "");
     }
 
     public boolean autenticar(String senhaInformada) {
-        return senha.equals(senhaInformada);
+        return Senha.confere(senhaInformada, senhaHash);
     }
 
+    public String getSenhaHash() { return senhaHash; }
 
     public List<Consulta> getConsultas() { return Collections.unmodifiableList(consultas); }
 
     public void adicionarConsulta(Consulta consulta) { consultas.add(consulta); }
-
 
     public List<Conta> getContas() {
         List<Conta> contas = new ArrayList<>();
@@ -79,18 +76,15 @@ public class Paciente {
         return usadas;
     }
 
-
     public int consultasPlanoDisponiveis(YearMonth mes) {
         int limite = plano.getLimiteConsultas();
         if (limite == Integer.MAX_VALUE) return Integer.MAX_VALUE;
         return Math.max(0, limite - consultasPlanoUsadasNoMes(mes));
     }
 
-
     public List<Prontuario> getHistorico() { return Collections.unmodifiableList(historico); }
 
     public void adicionarProntuario(Prontuario prontuario) { historico.add(prontuario); }
-
 
     public List<Mensagem> getMensagens() { return Collections.unmodifiableList(mensagens); }
 

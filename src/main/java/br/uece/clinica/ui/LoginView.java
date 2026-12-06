@@ -10,9 +10,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-/** Passo 1: login (aba Paciente). A aba Médico fica desativada nesta etapa. */
 class LoginView extends StackPane {
-
     LoginView(ClinicaApp app, String cpfInicial) {
         getStyleClass().add("fundo");
 

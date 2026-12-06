@@ -9,9 +9,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.*;
 
-/** Tela principal do paciente: barra superior, menu lateral e área de conteúdo. */
 class PainelView extends BorderPane {
-
     private final ClinicaApp app;
     private final Paciente paciente;
     private final Button btnMedicos = Util.botao("Médicos", "menu-btn");
@@ -54,6 +52,7 @@ class PainelView extends BorderPane {
 
     Clinica clinica() { return app.getClinica(); }
 
+
     Paciente paciente() { return paciente; }
 
     void irParaMedicos() { exibir(btnMedicos, new MedicosView(this)); }
@@ -64,7 +63,6 @@ class PainelView extends BorderPane {
 
     void irParaNotificacoes() { exibir(btnNotificacoes, new NotificacoesView(this)); }
 
-    /** Mostra uma tela interna (ex.: lista de espera) mantendo o item de menu atual. */
     void mostrar(Region conteudo) { setCenter(embrulhar(conteudo)); atualizarBadge(); }
 
     private void exibir(Button ativo, Region conteudo) {
@@ -83,7 +81,6 @@ class PainelView extends BorderPane {
         return sp;
     }
 
-    /** Atualiza o contador do item Notificações. */
     void atualizarBadge() {
         long n = paciente.getMensagensNaoLidas();
         btnNotificacoes.setText(n > 0 ? "Notificações (" + n + ")" : "Notificações");

@@ -10,7 +10,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Dados de demonstração (equivalentes aos exemplos do roteiro). Login demo: CPF 111.111.111-11 / senha 1234. */
 public final class DadosExemplo {
     private DadosExemplo() {}
 
@@ -27,21 +26,18 @@ public final class DadosExemplo {
             clinica.adicionarMedico(marcos);
             clinica.adicionarMedico(rita);
 
-            // Ana: o paciente de demonstração (plano Essencial)
             Paciente ana = clinica.cadastrarPaciente("Ana Souza", LocalDate.of(1992, 3, 14),
                     "111.111.111-11", "1234", new Essencial());
 
-            // Consulta particular realizada, avaliável e com conta PENDENTE (R$ 180,00)
             realizada(clinica, ana, marcos, LocalDate.of(2026, 11, 10), false,
                     "febre e tosse", "virose leve", "repouso e hidratação", "paracetamol", "nenhum", "");
-            // Consulta pelo plano, já avaliada
+
             Consulta c2 = realizada(clinica, ana, helena, LocalDate.of(2026, 9, 10), true,
                     "dor de cabeça e tontura", "hipertensão leve",
                     "reduzir sal, atividade física e retorno em 30 dias", "losartana (uso contínuo)", "ECG",
                     "paciente orientada a medir a pressão em casa");
             clinica.avaliar(ana, c2, 5, "Atenciosa e explicou tudo com clareza.");
 
-            // Outros pacientes só para popular as médias de avaliação
             avaliacaoDeOutro(clinica, helena, "Paulo Reis", "222.222.222-22", 4, "Muito atenciosa, mas a espera foi longa.");
             avaliacaoDeOutro(clinica, marcos, "Lia Nunes", "333.333.333-33", 5, "Ótimo com crianças, muito paciente.");
             avaliacaoDeOutro(clinica, rita, "Carla Dias", "444.444.444-44", 4, "Consulta rápida e objetiva.");

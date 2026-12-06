@@ -12,7 +12,6 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-/** Regras de negócio da clínica (sem nada de interface gráfica). Dados mantidos em memória. */
 public class Clinica {
 
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -20,10 +19,7 @@ public class Clinica {
     private final List<Paciente> pacientes = new ArrayList<>();
     private final List<Medico> medicos = new ArrayList<>();
     private final List<Consulta> consultas = new ArrayList<>();
-    /** Lista de espera por médico + data, na ordem de inscrição. */
     private final Map<String, LinkedList<Paciente>> listasEspera = new HashMap<>();
-
-    // ================= cadastro / login =================
 
     public void adicionarMedico(Medico medico) { medicos.add(medico); }
 
@@ -57,12 +53,6 @@ public class Clinica {
         return null;
     }
 
-    // ================= pesquisa de médicos =================
-
-    /**
-     * Pesquisa por nome ou especialidade (sem acento/maiúscula). Se o paciente tem plano e
-     * escolheu usá-lo, mostra só os médicos que atendem o plano; caso contrário, todos.
-     */
     public List<Medico> buscarMedicos(String termo, Paciente paciente, boolean usarPlano) {
         String t = normalizar(termo);
         List<Medico> resultado = new ArrayList<>();
@@ -79,8 +69,6 @@ public class Clinica {
         if (s == null) return "";
         return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase().trim();
     }
-
-    // ================= agenda =================
 
     public int limiteDiario(Medico medico) { return medico.getEspecialidade().getLimiteDiario(); }
 
@@ -139,14 +127,10 @@ public class Clinica {
         c.getPaciente().adicionarConsulta(c);
     }
 
-    /** Registra uma consulta já existente (usado para carregar dados de exemplo/histórico). */
     public void registrarHistorica(Consulta c) { registrar(c); }
-
-    // ================= lista de espera =================
 
     private String chave(Medico m, LocalDate d) { return m.getCRM() + "|" + d; }
 
-    /** Entra na fila (só se a agenda estiver mesmo lotada). Retorna a posição (1 = primeiro). */
     public int entrarListaEspera(Paciente paciente, Medico medico, LocalDate data) throws ClinicaException {
         validarData(data);
         if (temConsultaAtiva(paciente, medico, data))
@@ -159,26 +143,20 @@ public class Clinica {
         return fila.size();
     }
 
-    /** Posição na fila (1 = primeiro) ou 0 se não estiver nela. */
     public int posicaoNaFila(Paciente paciente, Medico medico, LocalDate data) {
         LinkedList<Paciente> fila = listasEspera.get(chave(medico, data));
         return fila == null ? 0 : fila.indexOf(paciente) + 1;
     }
 
-    public void sairDaListaEspera(Paciente paciente, Medico medico, LocalDate data) { removerDaFila(paciente, medico, data); }
+    public void sairDaListaEspera(Paciente paciente, Medico medico, LocalDate data) {
+        removerDaFila(paciente, medico, data);
+    }
 
     private void removerDaFila(Paciente p, Medico m, LocalDate d) {
         LinkedList<Paciente> fila = listasEspera.get(chave(m, d));
         if (fila != null) fila.remove(p);
     }
 
-    // ================= cancelamento (+ promoção automática) =================
-
-    /**
-     * Cancela a consulta, libera a vaga e promove o primeiro da lista de espera.
-     * A promoção só acontece depois do cancelamento ter dado certo (a transição de estado
-     * lança exceção antes de qualquer outra alteração), então não ficam atualizações parciais.
-     */
     public void cancelar(Paciente paciente, Consulta consulta) throws ClinicaException {
         if (consulta.getPaciente() != paciente)
             throw new ClinicaException("Só o próprio paciente pode cancelar esta consulta.");
@@ -203,14 +181,12 @@ public class Clinica {
         }
     }
 
-    // ================= avaliação / pagamento =================
-
     public Avaliacao avaliar(Paciente paciente, Consulta consulta, int nota, String texto) throws ClinicaException {
         if (consulta.getPaciente() != paciente)
             throw new ClinicaException("Você só pode avaliar as suas próprias consultas.");
         if (nota < 1 || nota > 5) throw new ClinicaException("Escolha uma nota de 1 a 5 estrelas.");
         Avaliacao a = new Avaliacao(consulta, texto == null ? "" : texto.trim(), nota);
-        consulta.avaliar(a);                       // valida estado e duplicidade
+        consulta.avaliar(a);
         consulta.getMedico().adicionarAvaliacao(a);
         return a;
     }

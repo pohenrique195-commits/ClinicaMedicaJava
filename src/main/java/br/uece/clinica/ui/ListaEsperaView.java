@@ -7,9 +7,7 @@ import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
 
-/** Passo 4: confirmação de entrada na lista de espera, com a posição na fila. */
 class ListaEsperaView extends VBox {
-
     ListaEsperaView(PainelView painel, Medico medico, LocalDate data, int posicao) {
         super(14);
         int limite = painel.clinica().limiteDiario(medico);

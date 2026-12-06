@@ -16,7 +16,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
 
-/** Pequenos helpers de formatação e de criação de componentes. */
 final class Util {
     private Util() {}
 
@@ -75,7 +74,6 @@ final class Util {
         return a.showAndWait().orElse(ButtonType.NO) == ButtonType.YES;
     }
 
-    /** Força o formato dd/MM/aaaa no seletor de datas, independente do idioma do sistema. */
     static void configurarData(DatePicker dp) {
         dp.setConverter(new StringConverter<>() {
             @Override public String toString(LocalDate d) { return d == null ? "" : DATA.format(d); }
@@ -86,7 +84,6 @@ final class Util {
         });
     }
 
-    /** Diálogos abrem em outra cena: aplica a folha de estilo da aplicação neles também. */
     static void estilizar(Dialog<?> dialogo) {
         dialogo.getDialogPane().getStylesheets().add(Util.class.getResource("/style.css").toExternalForm());
     }

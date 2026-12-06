@@ -25,9 +25,7 @@ import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.List;
 
-/** Passo 3: busca de médicos, filtro por plano, plano/consultas do mês e agendamento. */
 class MedicosView extends VBox {
-
     private final PainelView painel;
     private final Clinica clinica;
     private final Paciente paciente;
@@ -88,8 +86,6 @@ class MedicosView extends VBox {
         return paciente.getPlano().temCobertura() && rbPlano.isSelected();
     }
 
-    // ---------- lista de médicos ----------
-
     private void carregarLista() {
         lista.getChildren().clear();
         List<Medico> medicos = clinica.buscarMedicos(busca.getText(), paciente, usarPlano());
@@ -125,8 +121,6 @@ class MedicosView extends VBox {
         return card;
     }
 
-    // ---------- plano e consultas do mês ----------
-
     private VBox montarInfoPlano() {
         Plano plano = paciente.getPlano();
         if (!plano.temCobertura()) return null;
@@ -148,8 +142,6 @@ class MedicosView extends VBox {
         }
         return box;
     }
-
-    // ---------- agendamento ----------
 
     private void limparAgendamento() {
         selecionado = null;
@@ -211,9 +203,8 @@ class MedicosView extends VBox {
         if (lotada) rolarParaBaixo();
     }
 
-    /** Leva a rolagem até o painel de agendamento (que nasce abaixo da lista). */
     private void rolarParaBaixo() {
-        PauseTransition espera = new PauseTransition(Duration.millis(80));   // deixa o layout terminar
+        PauseTransition espera = new PauseTransition(Duration.millis(80));
         espera.setOnFinished(e -> {
             Node n = getParent();
             while (n != null && !(n instanceof ScrollPane)) n = n.getParent();
