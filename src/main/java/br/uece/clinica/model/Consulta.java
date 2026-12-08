@@ -13,6 +13,7 @@ public class Consulta {
     private final Paciente paciente;
     private StatusConsulta estado;
     private final boolean usaPlano;
+    private final double valor;
     private Conta pagamento;
     private Prontuario prontuario;
     private Avaliacao avaliacao;
@@ -23,6 +24,8 @@ public class Consulta {
         this.medico = medico;
         this.paciente = paciente;
         this.usaPlano = usaPlano;
+        // valor cobrado do paciente: fixado na hora do agendamento (pelo plano não se paga nada)
+        this.valor = usaPlano ? 0.0 : medico.getValorConsulta();
         this.estado = StatusConsulta.AGENDADA;
     }
 
@@ -32,6 +35,7 @@ public class Consulta {
     public Paciente getPaciente() { return paciente; }
     public StatusConsulta getEstado() { return estado; }
     public boolean isUsaPlano() { return usaPlano; }
+    public double getValor() { return valor; }
     public Conta getPagamento() { return pagamento; }
     public Prontuario getProntuario() { return prontuario; }
     public Avaliacao getAvaliacao() { return avaliacao; }
@@ -52,7 +56,7 @@ public class Consulta {
         prontuario = new Prontuario(this, sintomas, diagnostico, tratamento, medicamentos, exames, observacao);
         paciente.adicionarProntuario(prontuario);
         if (!usaPlano) {
-            pagamento = new Conta(medico.getValorConsulta(), paciente, this);
+            pagamento = new Conta(valor, paciente, this);
         }
     }
 

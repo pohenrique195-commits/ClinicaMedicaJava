@@ -3,6 +3,7 @@ package br.uece.clinica.ui;
 import br.uece.clinica.exception.AgendaLotadaException;
 import br.uece.clinica.exception.ClinicaException;
 import br.uece.clinica.model.Avaliacao;
+import br.uece.clinica.model.Consulta;
 import br.uece.clinica.model.Medico;
 import br.uece.clinica.model.Paciente;
 import br.uece.clinica.model.planos.Plano;
@@ -26,6 +27,8 @@ import java.time.format.TextStyle;
 import java.util.List;
 
 class MedicosView extends VBox {
+    private static final int QTD_AVALIACOES_RECENTES = 3;
+
     private final PainelView painel;
     private final Clinica clinica;
     private final Paciente paciente;
@@ -107,9 +110,17 @@ class MedicosView extends VBox {
             card.getChildren().add(Util.label(Util.estrelas((int) nota) + " " + Util.media(m.getMediaAvaliacoes())
                     + " · " + m.getTotalAvaliacoes()
                     + (m.getTotalAvaliacoes() == 1 ? " avaliação" : " avaliações"), "estrelas"));
-            Avaliacao recente = m.getAvaliacaoMaisRecente();
-            if (recente != null && !recente.getTexto().isBlank()) {
-                card.getChildren().add(Util.label("“" + recente.getTexto() + "”", "citacao"));
+            card.getChildren().add(Util.label("Avaliações mais recentes", "rotulo"));
+            for (Avaliacao a : m.getAvaliacoesMaisRecentes(QTD_AVALIACOES_RECENTES)) {
+                HBox linha = new HBox(8, Util.label(Util.estrelas(a.getNota()), "estrelas"));
+                linha.setAlignment(Pos.CENTER_LEFT);
+                if (a.getConsulta() != null) {
+                    linha.getChildren().add(Util.label(Util.data(a.getConsulta().getData()), "dica"));
+                }
+                card.getChildren().add(linha);
+                if (a.getTexto() != null && !a.getTexto().isBlank()) {
+                    card.getChildren().add(Util.label("“" + a.getTexto() + "”", "citacao"));
+                }
             }
         }
         card.getChildren().add(Util.label("Atende: " + m.resumoDeAtendimento(), "dica"));
@@ -216,10 +227,11 @@ class MedicosView extends VBox {
 
     private void confirmar() {
         try {
-            clinica.agendar(paciente, selecionado, data.getValue(), usarPlano());
+            Consulta marcada = clinica.agendar(paciente, selecionado, data.getValue(), usarPlano());
             Util.info("Consulta agendada", "Consulta com " + selecionado.getNome() + " em "
                     + Util.data(data.getValue()) + " agendada"
-                    + (usarPlano() ? " pelo seu plano." : " como consulta particular."));
+                    + (usarPlano() ? " pelo seu plano (sem custo)."
+                    : " como consulta particular · valor " + Util.dinheiro(marcada.getValor()) + "."));
             painel.irParaConsultas();
         } catch (AgendaLotadaException ex) {
             Util.erro(ex.getMessage());

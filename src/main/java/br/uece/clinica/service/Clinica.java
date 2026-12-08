@@ -261,6 +261,95 @@ public class Clinica {
                         + conta.getConsulta().getMedico().getNome() + ") está PAGA."));
     }
 
+    // ------------------------------------------------------------------
+    // Dados pessoais: só o PRÓPRIO paciente pode alterar (nome, plano e senha)
+    // ------------------------------------------------------------------
+
+    /**
+     * Atualiza nome e plano do paciente. Tudo é validado antes de qualquer alteração,
+     * então o cadastro nunca fica atualizado pela metade.
+     *
+     * @return true se algo mudou; false se os dados enviados eram iguais aos atuais
+     */
+    public boolean atualizarDados(Paciente solicitante, Paciente paciente, String novoNome, Plano novoPlano)
+            throws ClinicaException {
+        exigirProprioPaciente(solicitante, paciente);
+        if (novoNome == null || novoNome.isBlank()) throw new ClinicaException("Informe o nome completo.");
+        if (novoPlano == null) throw new ClinicaException("Escolha o plano.");
+
+        String nome = novoNome.trim();
+        boolean mudouNome = !nome.equals(paciente.getNome());
+        boolean mudouPlano = !novoPlano.getNome().equals(paciente.getPlano().getNome());
+        if (mudouPlano && temConsultaAgendadaPeloPlano(paciente))
+            throw new ClinicaException("Não é possível trocar de plano com consultas agendadas pelo plano atual. "
+                    + "Cancele-as ou aguarde o atendimento.");
+        if (!mudouNome && !mudouPlano) return false;
+
+        List<String> mudancas = new ArrayList<>();
+        if (mudouNome) {
+            paciente.alterarNome(nome);
+            mudancas.add("nome alterado para " + nome);
+        }
+        if (mudouPlano) {
+            paciente.alterarPlano(novoPlano);
+            mudancas.add("plano alterado para " + (novoPlano.temCobertura() ? novoPlano.getNome() : "sem plano"));
+        }
+        paciente.adicionarMensagem(new Mensagem("Dados atualizados",
+                "Seus dados foram atualizados em " + LocalDate.now().format(FMT) + ": "
+                        + String.join("; ", mudancas) + "."));
+        return true;
+    }
+
+    public void alterarSenha(Paciente solicitante, Paciente paciente, String senhaAtual, String novaSenha)
+            throws ClinicaException {
+        exigirProprioPaciente(solicitante, paciente);
+        if (!paciente.autenticar(senhaAtual)) throw new ClinicaException("A senha atual está incorreta.");
+        if (novaSenha == null || novaSenha.length() < 4)
+            throw new ClinicaException("A senha deve ter pelo menos 4 caracteres.");
+        if (novaSenha.equals(senhaAtual)) throw new ClinicaException("A nova senha deve ser diferente da atual.");
+
+        paciente.alterarSenha(novaSenha);
+        paciente.adicionarMensagem(new Mensagem("Senha alterada",
+                "A senha da sua conta foi alterada em " + LocalDate.now().format(FMT)
+                        + ". Se não foi você, procure a clínica."));
+    }
+
+    private static void exigirProprioPaciente(Paciente solicitante, Paciente paciente) throws ClinicaException {
+        if (solicitante == null || solicitante != paciente)
+            throw new ClinicaException("Só o próprio paciente pode alterar os seus dados.");
+    }
+
+    private static boolean temConsultaAgendadaPeloPlano(Paciente paciente) {
+        for (Consulta c : paciente.getConsultas()) {
+            if (c.getEstado() == StatusConsulta.AGENDADA && c.isUsaPlano()) return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------
+    // Notificações: a tela lê e marca como lida SEMPRE por aqui
+    // ------------------------------------------------------------------
+
+    /** Notificações do paciente, da mais recente para a mais antiga. */
+    public List<Mensagem> notificacoesDoPaciente(Paciente paciente) {
+        List<Mensagem> lista = new ArrayList<>(paciente.getMensagens());
+        Collections.reverse(lista);
+        return lista;
+    }
+
+    public void marcarNotificacaoComoLida(Paciente paciente, Mensagem mensagem) throws ClinicaException {
+        if (mensagem == null || !paciente.getMensagens().contains(mensagem))
+            throw new ClinicaException("Esta notificação não pertence a você.");
+        mensagem.marcarComoLida();
+    }
+
+    /** @return quantas notificações estavam não lidas e foram marcadas agora */
+    public int marcarTodasNotificacoesComoLidas(Paciente paciente) {
+        int novas = (int) paciente.getMensagensNaoLidas();
+        paciente.marcarTodasComoLidas();
+        return novas;
+    }
+
     public List<Consulta> consultasDoDia(Medico medico, LocalDate data) {
         List<Consulta> resultado = new ArrayList<>();
         for (Consulta c : consultas) {

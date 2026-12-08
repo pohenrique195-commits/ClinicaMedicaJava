@@ -12,11 +12,11 @@ import java.util.Collections;
 import java.util.List;
 
 public class Paciente {
-    private final String nome;
+    private String nome;
     private final LocalDate nascimento;
     private final String cpf;
-    private final String senhaHash;
-    private final Plano plano;
+    private String senhaHash;
+    private Plano plano;
     private final ArrayList<Consulta> consultas;
     private final ArrayList<Mensagem> mensagens;
     private final ArrayList<Prontuario> historico;
@@ -52,6 +52,14 @@ public class Paciente {
     }
 
     public String getSenhaHash() { return senhaHash; }
+
+    // Só o serviço (Clinica) deve chamar estes três métodos: é lá que ficam as regras
+    // (só o próprio paciente altera, validações, aviso por notificação).
+    public void alterarNome(String novoNome) { this.nome = novoNome; }
+
+    public void alterarPlano(Plano novoPlano) { this.plano = (novoPlano == null) ? new SemPlano() : novoPlano; }
+
+    public void alterarSenha(String novaSenha) { this.senhaHash = Senha.gerarHash(novaSenha); }
 
     public List<Consulta> getConsultas() { return Collections.unmodifiableList(consultas); }
 

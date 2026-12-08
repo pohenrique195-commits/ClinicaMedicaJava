@@ -86,6 +86,15 @@ public class Medico {
         return avaliacoes.isEmpty() ? null : avaliacoes.get(avaliacoes.size() - 1);
     }
 
+    /** As últimas avaliações recebidas, da mais recente para a mais antiga (no máximo {@code quantidade}). */
+    public List<Avaliacao> getAvaliacoesMaisRecentes(int quantidade) {
+        int total = avaliacoes.size();
+        int n = Math.max(0, Math.min(quantidade, total));
+        List<Avaliacao> recentes = new ArrayList<>(n);
+        for (int i = total - 1; i >= total - n; i--) recentes.add(avaliacoes.get(i));
+        return Collections.unmodifiableList(recentes);
+    }
+
     public String resumoDeAtendimento() {
         StringBuilder s = new StringBuilder("Particular");
         for (Planos p : planosAtendidos) s.append(", ").append(p.getNome());
