@@ -55,11 +55,16 @@ class ConsultasView extends VBox {
 
         TableView<Consulta> t = new TableView<>(FXCollections.observableArrayList(ordenadas));
         t.getColumns().add(coluna("Data", c -> Util.data(c.getData()), 100));
-        t.getColumns().add(coluna("Médico", c -> c.getMedico().getNome(), 190));
+        t.getColumns().add(coluna("Médico", c -> c.getMedico().getNome(), 170));
         t.getColumns().add(colunaStatus("Estado", c -> c.getEstado().name(), "estado-", 120));
+        t.getColumns().add(coluna("Valor", c -> valorCobrado(c), 120));
         t.getColumns().add(colunaAcao("Ação", this::acoesDaConsulta, 460));
         ajustarAltura(t, ordenadas.size(), "Nenhuma consulta ainda.");
         return t;
+    }
+
+    private String valorCobrado(Consulta c) {
+        return Util.dinheiro(c.getValor()) + (c.isUsaPlano() ? " (plano)" : "");
     }
 
     private Node acoesDaConsulta(Consulta c) {
