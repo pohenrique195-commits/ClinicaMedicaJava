@@ -12,9 +12,11 @@ import java.util.List;
 
 public class AgendaService {
     private final List<Consulta> consultas;
+    private final Persistencia persistencia;
 
-    public AgendaService(List<Consulta> consultas) {
+    public AgendaService(List<Consulta> consultas, Persistencia persistencia) {
         this.consultas = consultas;
+        this.persistencia = persistencia;
     }
 
     public int limiteDiario(Medico medico) { return medico.getEspecialidade().getLimiteDiario(); }
@@ -22,7 +24,8 @@ public class AgendaService {
     public int vagasOcupadas(Medico medico, LocalDate data) {
         int n = 0;
         for (Consulta c : consultas) {
-            if (c.getMedico() == medico && c.getData().equals(data) && c.getEstado() != StatusConsulta.CANCELADA) n++;
+            if (ServiceUtil.mesmo(c.getMedico(), medico) && c.getData().equals(data)
+                    && c.getEstado() != StatusConsulta.CANCELADA) n++;
         }
         return n;
     }
@@ -33,8 +36,8 @@ public class AgendaService {
 
     public boolean temConsultaAtiva(Paciente p, Medico m, LocalDate data) {
         for (Consulta c : consultas) {
-            if (c.getPaciente() == p && c.getMedico() == m && c.getData().equals(data)
-                    && c.getEstado() != StatusConsulta.CANCELADA) return true;
+            if (ServiceUtil.mesmo(c.getPaciente(), p) && ServiceUtil.mesmo(c.getMedico(), m)
+                    && c.getData().equals(data) && c.getEstado() != StatusConsulta.CANCELADA) return true;
         }
         return false;
     }
@@ -61,5 +64,6 @@ public class AgendaService {
     public void registrar(Consulta c) {
         consultas.add(c);
         c.getPaciente().adicionarConsulta(c);
+        persistencia.salvar(c);
     }
 }

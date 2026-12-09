@@ -17,11 +17,14 @@ public class ConsultaService {
     private final List<Consulta> consultas;
     private final AgendaService agenda;
     private final ListaEsperaService listaEspera;
+    private final Persistencia persistencia;
 
-    public ConsultaService(List<Consulta> consultas, AgendaService agenda, ListaEsperaService listaEspera) {
+    public ConsultaService(List<Consulta> consultas, AgendaService agenda, ListaEsperaService listaEspera,
+                           Persistencia persistencia) {
         this.consultas = consultas;
         this.agenda = agenda;
         this.listaEspera = listaEspera;
+        this.persistencia = persistencia;
     }
 
     public List<Consulta> getConsultas() { return Collections.unmodifiableList(consultas); }
@@ -46,19 +49,23 @@ public class ConsultaService {
     public void registrarHistorica(Consulta c) { agenda.registrar(c); }
 
     public void cancelar(Paciente paciente, Consulta consulta) throws ClinicaException {
-        if (consulta.getPaciente() != paciente)
+        if (!ServiceUtil.mesmo(consulta.getPaciente(), paciente))
             throw new ClinicaException("Só o próprio paciente pode cancelar esta consulta.");
         consulta.cancelar();
-        paciente.adicionarMensagem(new Mensagem("Consulta cancelada",
-                "A consulta de " + consulta.getData().format(ServiceUtil.FMT) + " com " + consulta.getMedico().getNome()
-                        + " foi CANCELADA."));
-        listaEspera.promoverPrimeiroDaFila(consulta.getMedico(), consulta.getData());
+        persistencia.emTransacao(() -> {
+            persistencia.salvar(consulta);
+            ServiceUtil.notificar(persistencia, paciente, new Mensagem("Consulta cancelada",
+                    "A consulta de " + consulta.getData().format(ServiceUtil.FMT) + " com "
+                            + consulta.getMedico().getNome() + " foi CANCELADA."));
+            listaEspera.promoverPrimeiroDaFila(consulta.getMedico(), consulta.getData());
+        });
     }
 
     public List<Consulta> consultasDoDia(Medico medico, LocalDate data) {
         List<Consulta> resultado = new ArrayList<>();
         for (Consulta c : consultas) {
-            if (c.getMedico() == medico && c.getData().equals(data) && c.getEstado() != StatusConsulta.CANCELADA) {
+            if (ServiceUtil.mesmo(c.getMedico(), medico) && c.getData().equals(data)
+                    && c.getEstado() != StatusConsulta.CANCELADA) {
                 resultado.add(c);
             }
         }
@@ -68,13 +75,19 @@ public class ConsultaService {
     public void realizarConsulta(Medico medico, Consulta consulta, String sintomas, String diagnostico,
                                  String tratamento, String medicamentos, String exames,
                                  String observacao) throws ClinicaException {
-        if (!consultas.contains(consulta)) throw new ClinicaException("Consulta inexistente.");
-        if (consulta.getMedico() != medico)
+        if (consulta == null || consultas.stream().noneMatch(c -> c.getId().equals(consulta.getId())))
+            throw new ClinicaException("Consulta inexistente.");
+        if (!ServiceUtil.mesmo(consulta.getMedico(), medico))
             throw new ClinicaException("Esta consulta pertence a outro médico.");
         if (sintomas == null || sintomas.isBlank()) throw new ClinicaException("Registre os sintomas do paciente.");
         if (diagnostico == null || diagnostico.isBlank()) throw new ClinicaException("Registre o diagnóstico.");
         consulta.realizar(sintomas.trim(), diagnostico.trim(), limpo(tratamento), limpo(medicamentos),
                 limpo(exames), limpo(observacao));
+        persistencia.emTransacao(() -> {
+            persistencia.salvar(consulta);
+            persistencia.salvar(consulta.getProntuario());
+            if (consulta.getPagamento() != null) persistencia.salvar(consulta.getPagamento());
+        });
     }
 
     private static String limpo(String s) { return s == null ? "" : s.trim(); }

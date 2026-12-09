@@ -41,6 +41,11 @@ public class Medico {
     Medico() {}
 
     public Medico(String nome, String CRM, Especialidade especialidade,
+                  ArrayList<Planos> planosAtendidos, double valorBase) {
+        this(nome, CRM, especialidade, planosAtendidos, valorBase, null);
+    }
+
+    public Medico(String nome, String CRM, Especialidade especialidade,
                   ArrayList<Planos> planosAtendidos, double valorBase, String senha) {
         this.nome = nome;
         this.CRM = CRM;

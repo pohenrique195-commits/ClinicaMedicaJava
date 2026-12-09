@@ -111,7 +111,7 @@ public class Paciente {
     }
 
     public int consultasPlanoDisponiveis(YearMonth mes) {
-        int limite = plano.getLimiteConsultas();
+        int limite = getPlano().getLimiteConsultas();
         if (limite == Integer.MAX_VALUE) return Integer.MAX_VALUE;
         return Math.max(0, limite - consultasPlanoUsadasNoMes(mes));
     }

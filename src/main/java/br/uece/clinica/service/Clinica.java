@@ -24,16 +24,40 @@ public class Clinica {
     private final List<Medico> medicos = new ArrayList<>();
     private final List<Consulta> consultas = new ArrayList<>();
 
-    private final MedicoService medicoService = new MedicoService(medicos);
-    private final PacienteService pacienteService = new PacienteService(pacientes);
-    private final AgendaService agendaService = new AgendaService(consultas);
-    private final ListaEsperaService listaEsperaService = new ListaEsperaService(agendaService);
-    private final ConsultaService consultaService = new ConsultaService(consultas, agendaService, listaEsperaService);
-    private final AvaliacaoService avaliacaoService = new AvaliacaoService();
-    private final ContaService contaService = new ContaService();
-    private final NotificacaoService notificacaoService = new NotificacaoService();
-    private final ProntuarioService prontuarioService = new ProntuarioService(consultas);
-    private final EstatisticasService estatisticasService = new EstatisticasService(medicos, consultas);
+    private final MedicoService medicoService;
+    private final PacienteService pacienteService;
+    private final AgendaService agendaService;
+    private final ListaEsperaService listaEsperaService;
+    private final ConsultaService consultaService;
+    private final AvaliacaoService avaliacaoService;
+    private final ContaService contaService;
+    private final NotificacaoService notificacaoService;
+    private final ProntuarioService prontuarioService;
+    private final EstatisticasService estatisticasService;
+
+    /** Clínica só em memória, sem gravar em banco (usada nos testes). */
+    public Clinica() { this(Persistencia.NENHUMA); }
+
+    public Clinica(Persistencia persistencia) {
+        medicoService = new MedicoService(medicos, persistencia);
+        pacienteService = new PacienteService(pacientes, persistencia);
+        agendaService = new AgendaService(consultas, persistencia);
+        listaEsperaService = new ListaEsperaService(agendaService, persistencia);
+        consultaService = new ConsultaService(consultas, agendaService, listaEsperaService, persistencia);
+        avaliacaoService = new AvaliacaoService(persistencia);
+        contaService = new ContaService(persistencia);
+        notificacaoService = new NotificacaoService(persistencia);
+        prontuarioService = new ProntuarioService(consultas);
+        estatisticasService = new EstatisticasService(medicos, consultas);
+    }
+
+    /** Clínica ligada ao banco SQLite: carrega o que já existe e grava cada alteração. */
+    public static Clinica comBanco() {
+        PersistenciaBanco banco = new PersistenciaBanco();
+        Clinica clinica = new Clinica(banco);
+        banco.carregar(clinica.medicos, clinica.pacientes, clinica.consultas);
+        return clinica;
+    }
 
     public void adicionarMedico(Medico medico) { medicoService.adicionarMedico(medico); }
 

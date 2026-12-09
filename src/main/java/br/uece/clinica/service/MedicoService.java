@@ -14,12 +14,17 @@ import java.util.List;
 
 public class MedicoService {
     private final List<Medico> medicos;
+    private final Persistencia persistencia;
 
-    public MedicoService(List<Medico> medicos) {
+    public MedicoService(List<Medico> medicos, Persistencia persistencia) {
         this.medicos = medicos;
+        this.persistencia = persistencia;
     }
 
-    public void adicionarMedico(Medico medico) { medicos.add(medico); }
+    public void adicionarMedico(Medico medico) {
+        medicos.add(medico);
+        persistencia.salvar(medico);
+    }
 
     public List<Medico> getMedicos() { return Collections.unmodifiableList(medicos); }
 
@@ -46,7 +51,7 @@ public class MedicoService {
         Medico m = new Medico(nome.trim(), crmNormalizado, especialidade,
                 planosAtendidos == null ? new ArrayList<>() : new ArrayList<>(new LinkedHashSet<>(planosAtendidos)),
                 valorBase, senha);
-        medicos.add(m);
+        adicionarMedico(m);
         return m;
     }
 

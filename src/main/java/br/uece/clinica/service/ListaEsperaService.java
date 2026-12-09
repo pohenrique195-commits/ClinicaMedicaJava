@@ -17,9 +17,11 @@ import java.util.Map;
 public class ListaEsperaService {
     private final Map<String, LinkedList<EntradaFila>> listasEspera = new HashMap<>();
     private final AgendaService agenda;
+    private final Persistencia persistencia;
 
-    public ListaEsperaService(AgendaService agenda) {
+    public ListaEsperaService(AgendaService agenda, Persistencia persistencia) {
         this.agenda = agenda;
+        this.persistencia = persistencia;
     }
 
     private String chave(Medico m, LocalDate d) { return m.getCRM() + "|" + d; }
@@ -32,7 +34,7 @@ public class ListaEsperaService {
         if (agenda.vagasLivres(medico, data) > 0)
             throw new ClinicaException("Há vagas livres nesta data: agende normalmente.");
         LinkedList<EntradaFila> fila = listasEspera.computeIfAbsent(chave(medico, data), k -> new LinkedList<>());
-        if (fila.stream().anyMatch(e -> e.paciente() == paciente))
+        if (fila.stream().anyMatch(e -> ServiceUtil.mesmo(e.paciente(), paciente)))
             throw new ClinicaException("Você já está na lista de espera desta data.");
         fila.addLast(new EntradaFila(paciente, LocalDate.now()));
         return fila.size();
@@ -43,7 +45,7 @@ public class ListaEsperaService {
         if (fila == null) return 0;
         int i = 1;
         for (EntradaFila e : fila) {
-            if (e.paciente() == paciente) return i;
+            if (ServiceUtil.mesmo(e.paciente(), paciente)) return i;
             i++;
         }
         return 0;
@@ -60,7 +62,7 @@ public class ListaEsperaService {
 
     public void removerDaFila(Paciente p, Medico m, LocalDate d) {
         LinkedList<EntradaFila> fila = listasEspera.get(chave(m, d));
-        if (fila != null) fila.removeIf(e -> e.paciente() == p);
+        if (fila != null) fila.removeIf(e -> ServiceUtil.mesmo(e.paciente(), p));
     }
 
     public void promoverPrimeiroDaFila(Medico medico, LocalDate data) {
@@ -71,7 +73,7 @@ public class ListaEsperaService {
             boolean usaPlano = medico.atende(proximo.getPlano())
                     && proximo.consultasPlanoDisponiveis(YearMonth.from(data)) > 0;
             agenda.registrar(new Consulta(data, medico, proximo, usaPlano));
-            proximo.adicionarMensagem(new Mensagem("Você foi promovido da lista de espera",
+            ServiceUtil.notificar(persistencia, proximo, new Mensagem("Você foi promovido da lista de espera",
                     medico.getNome() + " · " + data.format(ServiceUtil.FMT) + " · consulta AGENDADA.", medico));
             return;
         }

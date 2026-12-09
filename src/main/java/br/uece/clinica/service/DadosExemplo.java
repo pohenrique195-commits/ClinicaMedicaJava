@@ -57,8 +57,8 @@ public final class DadosExemplo {
             clinica.agendar(ana, helena, hoje, true);
             clinica.agendar(paulo, helena, hoje, false);
             Consulta daLia = clinica.agendar(lia, helena, hoje, false);
-            daLia.realizar("palpitações ocasionais", "check-up sem alterações", "manter acompanhamento",
-                    "nenhum", "hemograma", "");
+            clinica.realizarConsulta(helena, daLia, "palpitações ocasionais", "check-up sem alterações",
+                    "manter acompanhamento", "nenhum", "hemograma", "");
             clinica.entrarListaEspera(carla, helena, hoje);
         } catch (ClinicaException e) {
             throw new IllegalStateException("Falha ao montar os dados de exemplo: " + e.getMessage(), e);
@@ -73,7 +73,7 @@ public final class DadosExemplo {
             throws ClinicaException {
         Consulta c = new Consulta(data, m, p, plano);
         clinica.registrarHistorica(c);
-        c.realizar(sint, diag, trat, med, ex, obs);
+        clinica.realizarConsulta(m, c, sint, diag, trat, med, ex, obs);
         return c;
     }
 

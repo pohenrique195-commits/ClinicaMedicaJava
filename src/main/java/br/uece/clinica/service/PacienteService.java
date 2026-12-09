@@ -13,9 +13,11 @@ import java.util.List;
 
 public class PacienteService {
     private final List<Paciente> pacientes;
+    private final Persistencia persistencia;
 
-    public PacienteService(List<Paciente> pacientes) {
+    public PacienteService(List<Paciente> pacientes, Persistencia persistencia) {
         this.pacientes = pacientes;
+        this.persistencia = persistencia;
     }
 
     public Paciente cadastrarPaciente(String nome, LocalDate nascimento, String cpf,
@@ -29,6 +31,7 @@ public class PacienteService {
         if (buscarPorCpf(cpfLimpo) != null) throw new ClinicaException("Já existe um paciente cadastrado com este CPF.");
 
         Paciente p = new Paciente(nome.trim(), nascimento, cpfLimpo, senha, plano);
+        persistencia.salvar(p);
         pacientes.add(p);
         return p;
     }
@@ -67,9 +70,12 @@ public class PacienteService {
             paciente.alterarPlano(novoPlano);
             mudancas.add("plano alterado para " + (novoPlano.temCobertura() ? novoPlano.getNome() : "sem plano"));
         }
-        paciente.adicionarMensagem(new Mensagem("Dados atualizados",
-                "Seus dados foram atualizados em " + LocalDate.now().format(ServiceUtil.FMT) + ": "
-                        + String.join("; ", mudancas) + "."));
+        persistencia.emTransacao(() -> {
+            persistencia.salvar(paciente);
+            ServiceUtil.notificar(persistencia, paciente, new Mensagem("Dados atualizados",
+                    "Seus dados foram atualizados em " + LocalDate.now().format(ServiceUtil.FMT) + ": "
+                            + String.join("; ", mudancas) + "."));
+        });
         return true;
     }
 
@@ -82,13 +88,16 @@ public class PacienteService {
         if (novaSenha.equals(senhaAtual)) throw new ClinicaException("A nova senha deve ser diferente da atual.");
 
         paciente.alterarSenha(novaSenha);
-        paciente.adicionarMensagem(new Mensagem("Senha alterada",
-                "A senha da sua conta foi alterada em " + LocalDate.now().format(ServiceUtil.FMT)
-                        + ". Se não foi você, procure a clínica."));
+        persistencia.emTransacao(() -> {
+            persistencia.salvar(paciente);
+            ServiceUtil.notificar(persistencia, paciente, new Mensagem("Senha alterada",
+                    "A senha da sua conta foi alterada em " + LocalDate.now().format(ServiceUtil.FMT)
+                            + ". Se não foi você, procure a clínica."));
+        });
     }
 
     private static void exigirProprioPaciente(Paciente solicitante, Paciente paciente) throws ClinicaException {
-        if (solicitante == null || solicitante != paciente)
+        if (!ServiceUtil.mesmo(solicitante, paciente))
             throw new ClinicaException("Só o próprio paciente pode alterar os seus dados.");
     }
 

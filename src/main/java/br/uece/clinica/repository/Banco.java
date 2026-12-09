@@ -12,7 +12,9 @@ import java.sql.SQLException;
 
 public final class Banco {
 
-    private static final String URL = "jdbc:sqlite:clinica.db?foreign_keys=on";
+    private static final String URL_PADRAO = "jdbc:sqlite:clinica.db?foreign_keys=on";
+
+    private static String url = URL_PADRAO;
 
     private static ConnectionSource conexao;
 
@@ -21,7 +23,7 @@ public final class Banco {
     public static synchronized ConnectionSource getConnection() {
         if (conexao == null) {
             try {
-                conexao = new JdbcConnectionSource(URL, new SqliteDatabaseType());
+                conexao = new JdbcConnectionSource(url, new SqliteDatabaseType());
                 criarTabelas();
             } catch (SQLException e) {
                 conexao = null;
@@ -29,6 +31,12 @@ public final class Banco {
             }
         }
         return conexao;
+    }
+
+    /** Troca o banco usado (ex.: um arquivo temporário nos testes). Fecha a conexão atual. */
+    public static synchronized void usarUrl(String novaUrl) {
+        fechar();
+        url = (novaUrl == null) ? URL_PADRAO : novaUrl;
     }
 
     private static void criarTabelas() throws SQLException {

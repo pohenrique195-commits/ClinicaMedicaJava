@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: br.uece.clinica.PacienteTest
+-------------------------------------------------------------------------------
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.359 s -- in br.uece.clinica.PacienteTest

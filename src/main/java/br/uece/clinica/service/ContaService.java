@@ -6,13 +6,21 @@ import br.uece.clinica.model.Mensagem;
 import br.uece.clinica.model.Paciente;
 
 public class ContaService {
+    private final Persistencia persistencia;
+
+    public ContaService(Persistencia persistencia) {
+        this.persistencia = persistencia;
+    }
 
     public void pagar(Paciente paciente, Conta conta) throws ClinicaException {
-        if (conta.getPaciente() != paciente)
+        if (!ServiceUtil.mesmo(conta.getPaciente(), paciente))
             throw new ClinicaException("Você só pode pagar as suas próprias contas.");
         conta.pagar();
-        paciente.adicionarMensagem(new Mensagem("Pagamento confirmado",
-                "A conta de " + conta.getConsulta().getData().format(ServiceUtil.FMT) + " ("
-                        + conta.getConsulta().getMedico().getNome() + ") está PAGA."));
+        persistencia.emTransacao(() -> {
+            persistencia.salvar(conta);
+            ServiceUtil.notificar(persistencia, paciente, new Mensagem("Pagamento confirmado",
+                    "A conta de " + conta.getConsulta().getData().format(ServiceUtil.FMT) + " ("
+                            + conta.getConsulta().getMedico().getNome() + ") está PAGA."));
+        });
     }
 }

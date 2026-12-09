@@ -22,7 +22,7 @@ public class ProntuarioService {
 
     public boolean medicoAutorizado(Medico medico, Paciente paciente) {
         for (Consulta c : paciente.getConsultas()) {
-            if (c.getMedico() == medico && c.getEstado() != StatusConsulta.CANCELADA) return true;
+            if (ServiceUtil.mesmo(c.getMedico(), medico) && c.getEstado() != StatusConsulta.CANCELADA) return true;
         }
         return false;
     }
@@ -31,7 +31,7 @@ public class ProntuarioService {
         String t = ServiceUtil.normalizar(termo);
         Set<Paciente> unicos = new LinkedHashSet<>();
         for (Consulta c : consultas) {
-            if (c.getMedico() == medico && c.getEstado() != StatusConsulta.CANCELADA
+            if (ServiceUtil.mesmo(c.getMedico(), medico) && c.getEstado() != StatusConsulta.CANCELADA
                     && (t.isEmpty() || ServiceUtil.normalizar(c.getPaciente().getNome()).contains(t))) {
                 unicos.add(c.getPaciente());
             }

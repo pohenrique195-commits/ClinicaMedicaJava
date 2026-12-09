@@ -4,9 +4,9 @@ public final class PlanoFactory {
     private PlanoFactory() {}
 
     public static String tipoDe(Plano p) {
-        if (p.getNome() == "Premium")   return "PREMIUM";
-        if (p.getNome() == "Essencial") return "ESSENCIAL";
-        if (p.getNome() == "Stardat")  return "STANDARD";
+        if (p instanceof Premium)   return "PREMIUM";
+        if (p instanceof Essencial) return "ESSENCIAL";
+        if (p instanceof Standard)  return "STANDARD";
         return "SEM_PLANO";
     }
 
