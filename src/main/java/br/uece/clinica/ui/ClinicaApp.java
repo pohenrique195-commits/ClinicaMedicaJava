@@ -18,7 +18,7 @@ public class ClinicaApp extends Application {
         this.stage = primaryStage;
         Banco.getConnection();
         this.clinica = new Clinica();
-        this.clinica.carregarPersistidos();
+
         stage.setTitle("Policlínica");
         stage.setMinWidth(980);
         stage.setMinHeight(680);
