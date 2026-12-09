@@ -1,24 +1,49 @@
 package br.uece.clinica.model;
 
+import com.j256.ormlite.field.DatabaseField;
+import com.j256.ormlite.table.DatabaseTable;
+
 import java.time.LocalDate;
 import java.util.UUID;
 
+@DatabaseTable(tableName = "prontuario")
 public class Prontuario {
-    private final String id;
-    private final Consulta consulta;
-    private final Medico medico;
-    private final LocalDate data;
-    private final String sintomas;
-    private final String diagnostico;
-    private final String tratamento;
-    private final String medicamentos;
-    private final String exames;
-    private final String observacao;
+
+    @DatabaseField(id = true)
+    private String id;
+
+    @DatabaseField(canBeNull = false, unique = true)
+    private String consultaId;
+
+    @DatabaseField
+    private String sintomas;
+
+    @DatabaseField
+    private String diagnostico;
+
+    @DatabaseField
+    private String tratamento;
+
+    @DatabaseField
+    private String medicamentos;
+
+    @DatabaseField
+    private String exames;
+
+    @DatabaseField
+    private String observacao;
+
+    private Consulta consulta;
+    private Medico medico;
+    private LocalDate data;
+
+    Prontuario() {}
 
     public Prontuario(Consulta consulta, String sintomas, String diagnostico, String tratamento,
                       String medicamentos, String exames, String observacao) {
         this.id = UUID.randomUUID().toString();
         this.consulta = consulta;
+        this.consultaId = consulta.getId();
         this.medico = consulta.getMedico();
         this.data = consulta.getData();
         this.sintomas = sintomas;
@@ -29,7 +54,14 @@ public class Prontuario {
         this.observacao = observacao;
     }
 
+    public void vincular(Consulta consulta) {
+        this.consulta = consulta;
+        this.medico = consulta.getMedico();
+        this.data = consulta.getData();
+    }
+
     public String getId() { return id; }
+    public String getConsultaId() { return consultaId; }
     public Consulta getConsulta() { return consulta; }
     public Medico getMedico() { return medico; }
     public LocalDate getData() { return data; }

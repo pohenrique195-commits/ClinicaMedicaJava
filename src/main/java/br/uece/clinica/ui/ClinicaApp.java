@@ -2,8 +2,8 @@ package br.uece.clinica.ui;
 
 import br.uece.clinica.model.Medico;
 import br.uece.clinica.model.Paciente;
+import br.uece.clinica.repository.Banco;
 import br.uece.clinica.service.Clinica;
-import br.uece.clinica.service.DadosExemplo;
 import javafx.application.Application;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -16,12 +16,19 @@ public class ClinicaApp extends Application {
     @Override
     public void start(Stage primaryStage) {
         this.stage = primaryStage;
-        this.clinica = DadosExemplo.criar();
-        stage.setTitle("Clínica NOME");
+        Banco.getConnection();
+        this.clinica = new Clinica();
+        this.clinica.carregarPersistidos();
+        stage.setTitle("Policlínica");
         stage.setMinWidth(980);
         stage.setMinHeight(680);
         mostrarLogin();
         stage.show();
+    }
+
+    @Override
+    public  void stop(){
+        Banco.fechar();
     }
 
     Clinica getClinica() { return clinica; }

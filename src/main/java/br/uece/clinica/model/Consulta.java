@@ -2,35 +2,68 @@ package br.uece.clinica.model;
 
 import br.uece.clinica.exception.ClinicaException;
 import br.uece.clinica.model.enums.StatusConsulta;
+import com.j256.ormlite.field.DataType;
+import com.j256.ormlite.field.DatabaseField;
+import com.j256.ormlite.table.DatabaseTable;
 
 import java.time.LocalDate;
 import java.util.UUID;
 
+@DatabaseTable(tableName = "consulta")
 public class Consulta {
-    private final String id;
-    private final LocalDate data;
-    private final Medico medico;
-    private final Paciente paciente;
+    @DatabaseField(id = true)
+    private String id;
+
+    @DatabaseField(canBeNull = false)
+    private String dataIso;
+
+    @DatabaseField(canBeNull = false, index = true)
+    private String medicoId;
+
+    @DatabaseField(canBeNull = false, index = true)
+    private String pacienteCpf;
+
+    @DatabaseField(canBeNull = false, dataType = DataType.ENUM_STRING)
     private StatusConsulta estado;
-    private final boolean usaPlano;
-    private final double valor;
+
+    @DatabaseField
+    private boolean usaPlano;
+
+    @DatabaseField
+    private double valor;
+
+
+    private Medico medico;
+    private Paciente paciente;
     private Conta pagamento;
     private Prontuario prontuario;
     private Avaliacao avaliacao;
 
+    Consulta() {}
+
     public Consulta(LocalDate data, Medico medico, Paciente paciente, boolean usaPlano) {
         this.id = UUID.randomUUID().toString();
-        this.data = data;
+        this.dataIso = data.toString();
         this.medico = medico;
+        this.medicoId = medico.getCRM();
         this.paciente = paciente;
+        this.pacienteCpf = paciente.getCpf();
         this.usaPlano = usaPlano;
-        // valor cobrado do paciente: fixado na hora do agendamento (pelo plano não se paga nada)
         this.valor = usaPlano ? 0.0 : medico.getValorConsulta();
         this.estado = StatusConsulta.AGENDADA;
     }
 
+
+    public String getMedicoId() { return medicoId; }
+    public String getPacienteCpf() { return pacienteCpf; }
+
+    public void vincular(Medico m, Paciente p) { this.medico = m; this.paciente = p; }
+    public void vincularPagamento(Conta c) { this.pagamento = c; }
+    public void vincularProntuario(Prontuario p) { this.prontuario = p; }
+    public void vincularAvaliacao(Avaliacao a) { this.avaliacao = a; }
+
     public String getId() { return id; }
-    public LocalDate getData() { return data; }
+    public LocalDate getData() { return LocalDate.parse(dataIso); }
     public Medico getMedico() { return medico; }
     public Paciente getPaciente() { return paciente; }
     public StatusConsulta getEstado() { return estado; }

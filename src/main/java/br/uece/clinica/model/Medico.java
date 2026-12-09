@@ -2,7 +2,10 @@ package br.uece.clinica.model;
 
 import br.uece.clinica.model.enums.Planos;
 import br.uece.clinica.model.especialidades.Especialidade;
+import br.uece.clinica.model.especialidades.EspecialidadeFactory;
 import br.uece.clinica.model.planos.Plano;
+import com.j256.ormlite.field.DatabaseField;
+import com.j256.ormlite.table.DatabaseTable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -10,34 +13,60 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+@DatabaseTable(tableName = "medico")
 public class Medico {
-    private final String nome;
-    private final String CRM;
-    private final ArrayList<Planos> planosAtendidos;
-    private final Especialidade especialidade;
-    private final double valorBase;
-    private final ArrayList<Avaliacao> avaliacoes;
-    private final String senhaHash;
 
-    public Medico(String nome, String CRM, Especialidade especialidade,
-                  ArrayList<Planos> planosAtendidos, double valorBase) {
-        this(nome, CRM, especialidade, planosAtendidos, valorBase, null);
-    }
+    @DatabaseField(id = true, columnName = "crm")
+    private String CRM;
+
+    @DatabaseField(canBeNull = false)
+    private String nome;
+
+    @DatabaseField(canBeNull = false)
+    private String tipoEspecialidade;
+
+    @DatabaseField(canBeNull = false)
+    private String planosCsv = "";
+
+    @DatabaseField
+    private double valorBase;
+
+    @DatabaseField
+    private String senhaHash;
+
+    private Especialidade especialidade;
+    private final ArrayList<Planos> planosAtendidos = new ArrayList<>();
+    private final ArrayList<Avaliacao> avaliacoes = new ArrayList<>();
+
+    Medico() {}
 
     public Medico(String nome, String CRM, Especialidade especialidade,
                   ArrayList<Planos> planosAtendidos, double valorBase, String senha) {
         this.nome = nome;
         this.CRM = CRM;
         this.especialidade = especialidade;
-        this.planosAtendidos = new ArrayList<>();
+        this.tipoEspecialidade = EspecialidadeFactory.tipoDe(especialidade);
         if (planosAtendidos != null) {
             for (Planos p : planosAtendidos) {
                 if (especialidade.aceitaPlano(p) && !this.planosAtendidos.contains(p)) this.planosAtendidos.add(p);
             }
         }
+        this.planosCsv = String.join(",", this.planosAtendidos.stream().map(Enum::name).toList());
         this.valorBase = valorBase;
-        this.avaliacoes = new ArrayList<>();
         this.senhaHash = (senha == null) ? null : Senha.gerarHash(senha);
+    }
+
+    public void restaurar() {
+        this.especialidade = EspecialidadeFactory.criar(tipoEspecialidade);
+        planosAtendidos.clear();
+        if (!planosCsv.isBlank()) {
+            for (String s : planosCsv.split(",")) planosAtendidos.add(Planos.valueOf(s));
+        }
+    }
+
+    public void carregarAvaliacoes(List<Avaliacao> lista) {
+        avaliacoes.clear();
+        avaliacoes.addAll(lista);
     }
 
     public boolean autenticar(String senhaInformada) {

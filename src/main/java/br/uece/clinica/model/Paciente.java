@@ -2,7 +2,10 @@ package br.uece.clinica.model;
 
 import br.uece.clinica.model.enums.StatusConsulta;
 import br.uece.clinica.model.planos.Plano;
+import br.uece.clinica.model.planos.PlanoFactory;
 import br.uece.clinica.model.planos.SemPlano;
+import com.j256.ormlite.field.DatabaseField;
+import com.j256.ormlite.table.DatabaseTable;
 
 import java.time.LocalDate;
 import java.time.Period;
@@ -11,32 +14,57 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+@DatabaseTable(tableName = "paciente")
 public class Paciente {
+    @DatabaseField(id = true)
+    private String cpf;
+
+    @DatabaseField(canBeNull = false)
     private String nome;
-    private final LocalDate nascimento;
-    private final String cpf;
+
+    @DatabaseField(canBeNull = false)
+    private String nascimentoIso;
+
+    @DatabaseField(canBeNull = false)
     private String senhaHash;
+
+    @DatabaseField(canBeNull = false)
+    private String tipoPlano;
+
     private Plano plano;
-    private final ArrayList<Consulta> consultas;
-    private final ArrayList<Mensagem> mensagens;
-    private final ArrayList<Prontuario> historico;
+
+    private final ArrayList<Consulta> consultas = new ArrayList<>();
+    private final ArrayList<Mensagem> mensagens = new ArrayList<>();
+    private final ArrayList<Prontuario> historico = new ArrayList<>();
+
+    Paciente() {}
 
     public Paciente(String nome, LocalDate nascimento, String cpf, String senha, Plano plano) {
         this.nome = nome;
-        this.nascimento = nascimento;
+        this.nascimentoIso = nascimento.toString();
         this.cpf = normalizarCpf(cpf);
         this.senhaHash = Senha.gerarHash(senha);
-        this.plano = (plano == null) ? new SemPlano() : plano;
-        this.consultas = new ArrayList<>();
-        this.mensagens = new ArrayList<>();
-        this.historico = new ArrayList<>();
+        definirPlano(plano);
     }
 
+    private void definirPlano(Plano p) {
+        this.plano = (p == null) ? new SemPlano() : p;
+        this.tipoPlano = PlanoFactory.tipoDe(this.plano);
+    }
+
+    public void carregarConsultas(List<Consulta> lista)   { consultas.clear(); consultas.addAll(lista); }
+    public void carregarMensagens(List<Mensagem> lista)   { mensagens.clear(); mensagens.addAll(lista); }
+    public void carregarHistorico(List<Prontuario> lista) { historico.clear(); historico.addAll(lista); }
+
     public String getNome() { return nome; }
-    public LocalDate getNascimento() { return nascimento; }
-    public int getIdade() { return Period.between(nascimento, LocalDate.now()).getYears(); }
+    public LocalDate getNascimento() { return LocalDate.parse(nascimentoIso); }
+    public int getIdade() { return Period.between(LocalDate.parse((nascimentoIso)), LocalDate.now()).getYears(); }
     public String getCpf() { return cpf; }
-    public Plano getPlano() { return plano; }
+
+    public Plano getPlano() {
+        if (plano == null) plano = PlanoFactory.criar(tipoPlano);
+        return plano;
+    }
 
     public String getCpfFormatado() {
         if (cpf.length() != 11) return cpf;
@@ -53,11 +81,9 @@ public class Paciente {
 
     public String getSenhaHash() { return senhaHash; }
 
-    // Só o serviço (Clinica) deve chamar estes três métodos: é lá que ficam as regras
-    // (só o próprio paciente altera, validações, aviso por notificação).
     public void alterarNome(String novoNome) { this.nome = novoNome; }
 
-    public void alterarPlano(Plano novoPlano) { this.plano = (novoPlano == null) ? new SemPlano() : novoPlano; }
+    public void alterarPlano(Plano novo) { definirPlano(novo); }
 
     public void alterarSenha(String novaSenha) { this.senhaHash = Senha.gerarHash(novaSenha); }
 
@@ -96,7 +122,10 @@ public class Paciente {
 
     public List<Mensagem> getMensagens() { return Collections.unmodifiableList(mensagens); }
 
-    public void adicionarMensagem(Mensagem mensagem) { mensagens.add(mensagem); }
+    public void adicionarMensagem(Mensagem mensagem) {
+        mensagem.atribuirPaciente(cpf);
+        mensagens.add(mensagem);
+    }
 
     public long getMensagensNaoLidas() {
         return mensagens.stream().filter(m -> !m.isLida()).count();
