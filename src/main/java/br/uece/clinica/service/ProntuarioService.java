@@ -41,6 +41,13 @@ public class ProntuarioService {
         return lista;
     }
 
+    /** Só os atendimentos feitos por este médico (aba Pacientes); o histórico completo é o do atendimento. */
+    public List<Prontuario> atendimentosDoMedico(Medico medico, Paciente paciente) throws ClinicaException {
+        List<Prontuario> lista = historicoDoPaciente(medico, paciente);
+        lista.removeIf(p -> !ServiceUtil.mesmo(p.getMedico(), medico));
+        return lista;
+    }
+
     public List<Prontuario> historicoDoPaciente(Medico medico, Paciente paciente) throws ClinicaException {
         if (!medicoAutorizado(medico, paciente))
             throw new ClinicaException("Acesso restrito: você não está autorizado a atender este paciente.");

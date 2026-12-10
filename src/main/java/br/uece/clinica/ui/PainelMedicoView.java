@@ -25,7 +25,7 @@ class PainelMedicoView extends BorderPane {
         this.medico = medico;
         getStyleClass().add("fundo");
 
-        Label marca = Util.label("Clínica NOME", "brand");
+        Label marca = Util.label("Policlínica", "brand");
         Label usuario = Util.label(medico.getNome() + " · " + medico.getEspecialidade().getNome()
                 + " · " + medico.getCRM(), "topbar-info");
         Button sair = Util.botao("Sair", "btn-secundario");

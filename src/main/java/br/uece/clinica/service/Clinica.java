@@ -174,5 +174,9 @@ public class Clinica {
         return prontuarioService.historicoDoPaciente(medico, paciente);
     }
 
+    public List<Prontuario> atendimentosDoMedico(Medico medico, Paciente paciente) throws ClinicaException {
+        return prontuarioService.atendimentosDoMedico(medico, paciente);
+    }
+
     public Estatisticas estatisticas() { return estatisticasService.estatisticas(); }
 }

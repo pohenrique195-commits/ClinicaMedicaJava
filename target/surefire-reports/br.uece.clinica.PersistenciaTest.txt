@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: br.uece.clinica.PersistenciaTest
 -------------------------------------------------------------------------------
-Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.200 s -- in br.uece.clinica.PersistenciaTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.670 s -- in br.uece.clinica.PersistenciaTest

@@ -27,7 +27,6 @@ import java.time.format.TextStyle;
 import java.util.List;
 
 class MedicosView extends VBox {
-    private static final int QTD_AVALIACOES_RECENTES = 3;
 
     private final PainelView painel;
     private final Clinica clinica;
@@ -110,22 +109,13 @@ class MedicosView extends VBox {
             card.getChildren().add(Util.label(Util.estrelas((int) nota) + " " + Util.media(m.getMediaAvaliacoes())
                     + " · " + m.getTotalAvaliacoes()
                     + (m.getTotalAvaliacoes() == 1 ? " avaliação" : " avaliações"), "estrelas"));
-            card.getChildren().add(Util.label("Avaliações mais recentes", "rotulo"));
-            for (Avaliacao a : m.getAvaliacoesMaisRecentes(QTD_AVALIACOES_RECENTES)) {
-                HBox linha = new HBox(8, Util.label(Util.estrelas(a.getNota()), "estrelas"));
-                linha.setAlignment(Pos.CENTER_LEFT);
-                if (a.getConsulta() != null) {
-                    linha.getChildren().add(Util.label(Util.data(a.getConsulta().getData()), "dica"));
-                }
-                card.getChildren().add(linha);
+            // Como no PDF: só a avaliação mais recente que tem comentário
+            for (Avaliacao a : m.getAvaliacoesMaisRecentes(m.getTotalAvaliacoes())) {
                 if (a.getTexto() != null && !a.getTexto().isBlank()) {
                     card.getChildren().add(Util.label("“" + a.getTexto() + "”", "citacao"));
+                    break;
                 }
             }
-        }
-        card.getChildren().add(Util.label("Atende: " + m.resumoDeAtendimento(), "dica"));
-        if (!usarPlano()) {
-            card.getChildren().add(Util.label("Consulta particular: " + Util.dinheiro(m.getValorConsulta()), "dica"));
         }
         Button selecionar = Util.botao("Selecionar", "btn-secundario");
         selecionar.setOnAction(e -> selecionar(m));

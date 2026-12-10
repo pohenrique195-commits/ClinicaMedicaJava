@@ -5,6 +5,7 @@ import br.uece.clinica.service.Clinica;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.*;
@@ -24,7 +25,7 @@ class PainelView extends BorderPane {
         this.paciente = paciente;
         getStyleClass().add("fundo");
 
-        Label marca = Util.label("Clínica NOME", "brand");
+        Label marca = Util.label("Policlínica", "brand");
         atualizarTopo();
         Button sair = Util.botao("Sair", "btn-secundario");
         sair.setOnAction(e -> app.mostrarLogin());
@@ -91,6 +92,8 @@ class PainelView extends BorderPane {
 
     void atualizarBadge() {
         long n = paciente.getMensagensNaoLidas();
-        btnNotificacoes.setText(n > 0 ? "Notificações (" + n + ")" : "Notificações");
+        btnNotificacoes.setContentDisplay(ContentDisplay.RIGHT);
+        btnNotificacoes.setGraphicTextGap(8);
+        btnNotificacoes.setGraphic(n > 0 ? Util.label(String.valueOf(n), "badge") : null);
     }
 }

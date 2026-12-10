@@ -8,6 +8,8 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 
 final class ProntuarioDialogo {
@@ -35,18 +37,33 @@ final class ProntuarioDialogo {
         d.getDialogPane().getButtonTypes().add(new ButtonType("Fechar", ButtonBar.ButtonData.CANCEL_CLOSE));
 
         VBox corpo = new VBox(8);
-        corpo.setPrefWidth(460);
+        corpo.setPrefWidth(580);
         corpo.setPadding(new Insets(4, 12, 4, 4));
         corpo.getChildren().add(Util.label("Prontuário · " + Util.data(p.getData()), "titulo"));
-        campo(corpo, "Médico", p.getMedico().getNome() + " · " + p.getMedico().getEspecialidade().getNome());
-        campo(corpo, "Paciente", paciente.getNome() + " · " + paciente.getIdade() + " anos");
-        campo(corpo, "Estado", c.getEstado().name());
-        campo(corpo, "Sintomas", p.getSintomas());
-        campo(corpo, "Diagnóstico", p.getDiagnostico());
-        campo(corpo, "Tratamento sugerido", p.getTratamento());
-        campo(corpo, "Medicamentos", p.getMedicamentos());
-        campo(corpo, "Exames solicitados", p.getExames());
-        campo(corpo, "Observações gerais", p.getObservacao());
+        // Dois campos por linha, como no PDF
+        GridPane grade = new GridPane();
+        grade.setHgap(24);
+        grade.setVgap(12);
+        ColumnConstraints esquerda = new ColumnConstraints();
+        esquerda.setPercentWidth(50);
+        ColumnConstraints direita = new ColumnConstraints();
+        direita.setPercentWidth(50);
+        grade.getColumnConstraints().addAll(esquerda, direita);
+        String[][] campos = {
+                {"Médico", p.getMedico().getNome() + " · " + p.getMedico().getEspecialidade().getNome()},
+                {"Paciente", paciente.getNome() + " · " + paciente.getIdade() + " anos"},
+                {"Estado", c.getEstado().name()},
+                {"Sintomas", p.getSintomas()},
+                {"Diagnóstico", p.getDiagnostico()},
+                {"Tratamento sugerido", p.getTratamento()},
+                {"Medicamentos", p.getMedicamentos()},
+                {"Exames solicitados", p.getExames()},
+                {"Observações gerais", p.getObservacao()}
+        };
+        for (int i = 0; i < campos.length; i++) {
+            grade.add(celula(campos[i][0], campos[i][1]), i % 2, i / 2);
+        }
+        corpo.getChildren().add(grade);
         campo(corpo, "Cobrança", cobrancaLonga(c));
         campo(corpo, visaoDoPaciente ? "Sua avaliação" : "Avaliação do paciente",
                 c.getAvaliacao() == null ? "Ainda não avaliada"
@@ -57,6 +74,10 @@ final class ProntuarioDialogo {
         rolagem.setPrefViewportHeight(560);
         d.getDialogPane().setContent(rolagem);
         d.showAndWait();
+    }
+
+    private static VBox celula(String rotulo, String valor) {
+        return new VBox(2, Util.label(rotulo, "rotulo"), Util.label(Util.vazioComoTraco(valor), ""));
     }
 
     private static void campo(VBox destino, String rotulo, String valor) {

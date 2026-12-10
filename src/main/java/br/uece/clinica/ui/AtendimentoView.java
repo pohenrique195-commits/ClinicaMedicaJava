@@ -9,6 +9,8 @@ import javafx.geometry.Insets;
 import javafx.scene.Cursor;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextArea;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -39,22 +41,31 @@ class AtendimentoView extends VBox {
             historico.getChildren().add(Util.label(ex.getMessage(), "aviso"));
         }
 
-        TextArea sintomas = campo(3);
-        TextArea diagnostico = campo(3);
-        TextArea tratamento = campo(3);
-        TextArea medicamentos = campo(2);
-        TextArea exames = campo(2);
-        TextArea observacoes = campo(3);
+        TextArea sintomas = campo(4);
+        TextArea diagnostico = campo(4);
+        TextArea tratamento = campo(4);
+        TextArea medicamentos = campo(4);
+        TextArea exames = campo(4);
+        TextArea observacoes = campo(4);
 
-        String cobranca = consulta.isUsaPlano() ? "pelo plano " + paciente.getPlano().getNome()
-                : "particular (" + Util.dinheiro(consulta.getMedico().getValorConsulta()) + ")";
+        // Dois campos por linha, como no PDF
+        GridPane grade = new GridPane();
+        grade.setHgap(16);
+        grade.setVgap(10);
+        ColumnConstraints esquerda = new ColumnConstraints();
+        esquerda.setPercentWidth(50);
+        ColumnConstraints direita = new ColumnConstraints();
+        direita.setPercentWidth(50);
+        grade.getColumnConstraints().addAll(esquerda, direita);
+        grade.add(celula("Sintomas", sintomas), 0, 0);
+        grade.add(celula("Diagnóstico", diagnostico), 1, 0);
+        grade.add(celula("Tratamento", tratamento), 0, 1);
+        grade.add(celula("Medicamentos", medicamentos), 1, 1);
+        grade.add(celula("Exames solicitados", exames), 0, 2);
+        grade.add(celula("Observações", observacoes), 1, 2);
+
         Button registrar = Util.botao("Registrar e realizar consulta", "btn-primario");
-        Button voltar = Util.botao("Voltar à agenda", "btn-secundario");
-        voltar.setOnAction(e -> painel.irParaAgenda(consulta.getData()));
         registrar.setOnAction(e -> {
-            if (!Util.confirmar("Registrar e realizar esta consulta? Depois de realizada ela não pode mais ser cancelada.")) {
-                return;
-            }
             try {
                 clinica.realizarConsulta(painel.medico(), consulta, sintomas.getText(), diagnostico.getText(),
                         tratamento.getText(), medicamentos.getText(), exames.getText(), observacoes.getText());
@@ -72,19 +83,16 @@ class AtendimentoView extends VBox {
                 Util.label("Paciente: " + paciente.getNome() + " · " + paciente.getIdade() + " anos · "
                         + (paciente.getPlano().temCobertura() ? "Plano " + paciente.getPlano().getNome() : "Sem plano"),
                         "secao"),
-                Util.label("Consulta de " + Util.data(consulta.getData()) + " · " + cobranca, "subtitulo"),
-                Util.label("Sintomas *", "rotulo"), sintomas,
-                Util.label("Diagnóstico *", "rotulo"), diagnostico,
-                Util.label("Tratamento sugerido", "rotulo"), tratamento,
-                Util.label("Medicamentos", "rotulo"), medicamentos,
-                Util.label("Exames solicitados", "rotulo"), exames,
-                Util.label("Observações gerais", "rotulo"), observacoes,
-                new HBox(10, registrar, voltar));
+                grade, registrar);
         formulario.setPadding(new Insets(16));
         HBox.setHgrow(formulario, Priority.ALWAYS);
 
         HBox corpo = new HBox(16, historico, formulario);
         getChildren().add(corpo);
+    }
+
+    private static VBox celula(String rotulo, TextArea campo) {
+        return new VBox(4, Util.label(rotulo, "rotulo"), campo);
     }
 
     private TextArea campo(int linhas) {

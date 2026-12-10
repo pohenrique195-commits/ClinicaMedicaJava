@@ -63,11 +63,11 @@ class PacientesMedicoView extends VBox {
     private void mostrar(Paciente paciente) {
         detalhe.getChildren().clear();
         try {
-            List<Prontuario> itens = clinica.historicoDoPaciente(painel.medico(), paciente);
+            List<Prontuario> itens = clinica.atendimentosDoMedico(painel.medico(), paciente);
             detalhe.getChildren().add(Util.label("Prontuário de " + paciente.getNome() + " · "
                     + paciente.getIdade() + " anos", "secao"));
             if (itens.isEmpty()) {
-                detalhe.getChildren().add(Util.label("Este paciente ainda não tem consultas realizadas.", "subtitulo"));
+                detalhe.getChildren().add(Util.label("Você ainda não realizou consultas com este paciente.", "subtitulo"));
             }
             for (Prontuario p : itens) detalhe.getChildren().add(cartao(p));
             detalhe.getChildren().add(Util.label("Acesso restrito aos médicos autorizados a atender o paciente.", "dica"));

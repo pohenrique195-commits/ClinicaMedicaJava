@@ -95,7 +95,7 @@ class LoginView extends StackPane {
             entrarPaciente.setDefaultButton(true);
         }
 
-        VBox cartao = Util.card(Util.label("Clínica NOME", "titulo"), subtitulo, abas);
+        VBox cartao = Util.card(Util.label("Policlínica", "titulo"), subtitulo, abas);
         cartao.setMaxWidth(420);
         cartao.setMaxHeight(Region.USE_PREF_SIZE);
         cartao.setSpacing(12);
