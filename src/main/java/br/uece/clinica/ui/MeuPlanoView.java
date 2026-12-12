@@ -1,39 +1,54 @@
-package view;
+package br.uece.clinica.ui;
 
+import br.uece.clinica.exception.ClinicaException;
+import br.uece.clinica.model.Conta;
+import br.uece.clinica.model.Consulta;
+import br.uece.clinica.model.Medico;
+import br.uece.clinica.model.Paciente;
+import br.uece.clinica.model.enums.StatusConsulta;
+import br.uece.clinica.model.planos.Plano;
+import br.uece.clinica.service.Clinica;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import javafx.util.StringConverter;
-import model.Clinica;
-import model.Consulta;
-import model.Medico;
-import model.Paciente;
-import model.Plano;
-import util.Dialogos;
-import util.Formato;
-import util.UiStyles;
+import br.uece.clinica.util.Catalogo;
+import br.uece.clinica.util.Dialogos;
+import br.uece.clinica.util.Formato;
+import br.uece.clinica.util.UiStyles;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.List;
 
 /** Paciente: Meu plano, com os 4 estados visuais (sem plano, Standard, Essencial, Premium). */
 final class MeuPlanoView {
     private final Navegador nav;
     private final Paciente p;
-    private final Clinica clinica = Clinica.get();
+    private final Clinica clinica;
+    private final YearMonth mes = YearMonth.now();
 
     MeuPlanoView(Navegador nav, Paciente p) {
         this.nav = nav;
         this.p = p;
+        this.clinica = nav.clinica();
     }
 
     Node construir() {
         VBox raiz = new VBox(18);
-        boolean tem = p.plano.temPlano();
+        boolean tem = p.getPlano().temCobertura();
         if (!tem) {
             raiz.getChildren().add(UiStyles.caixaAlerta("Você não possui plano de saúde",
                     "Agende quantas consultas quiser. Todas são cobradas pelo valor cheio do médico."));
@@ -55,11 +70,12 @@ final class MeuPlanoView {
     private Node cartaoAgendamentos() {
         VBox c = UiStyles.card();
         c.setSpacing(2);
-        long nov = clinica.doPaciente(p).stream().filter(k -> k.estado != Consulta.Estado.CANCELADA
-                && java.time.YearMonth.from(k.data).equals(Clinica.MES)).count();
-        double total = clinica.doPaciente(p).stream().filter(k -> k.geraConta() && !k.paga).mapToDouble(Consulta::valor).sum();
+        long noMes = p.getConsultas().stream().filter(k -> k.getEstado() != StatusConsulta.CANCELADA
+                && YearMonth.from(k.getData()).equals(mes)).count();
+        double total = p.getContas().stream().filter(k -> !k.isPaga()).mapToDouble(Conta::getValor).sum();
         c.getChildren().addAll(UiStyles.muted("Agendamentos"), UiStyles.titulo("Sem limite", 34),
-                UiStyles.quebra(UiStyles.muted(nov + " consultas em novembro/2026 · total a pagar " + Formato.moeda(total))));
+                UiStyles.quebra(UiStyles.muted(noMes + (noMes == 1 ? " consulta" : " consultas") + " em "
+                        + Formato.mesAno(mes) + " \u00B7 total a pagar " + Formato.moeda(total))));
         return c;
     }
 
@@ -67,50 +83,62 @@ final class MeuPlanoView {
         VBox c = UiStyles.card();
         c.setSpacing(0);
         c.getChildren().addAll(UiStyles.titulo("Conheça os planos", 19), UiStyles.divisor());
-        Plano[] oferta = {Plano.STANDARD, Plano.ESSENCIAL, Plano.PREMIUM};
-        for (int i = 0; i < oferta.length; i++) {
-            Plano pl = oferta[i];
+        List<Plano> oferta = Catalogo.planosComCobertura();
+        for (int i = 0; i < oferta.size(); i++) {
+            Plano pl = oferta.get(i);
             Button b = UiStyles.outlineCompacto("Contratar");
             b.setOnAction(e -> {
-                if (Dialogos.confirmar("Contratar o plano " + pl.tituloComPreco() + "?")) {
-                    clinica.mudarPlano(p, pl);
-                    nav.irPaciente(Navegador.PaginaPaciente.PLANO);
+                if (Dialogos.confirmar("Contratar o plano " + Catalogo.tituloComPreco(pl) + "?")) {
+                    mudarPlano(pl);
                 }
             });
-            Label nome = UiStyles.texto(pl.nome);
+            Label nome = UiStyles.texto(pl.getNome());
             nome.setMinWidth(90);
             nome.setPrefWidth(90);
-            Label resumo = UiStyles.quebra(UiStyles.muted(Formato.moeda(pl.mensalidade) + " · "
-                    + (pl.ilimitado() ? "ilimitado" : pl.limite + "/mês")));
+            Label resumo = UiStyles.quebra(UiStyles.muted(Formato.moeda(pl.getPreco()) + " \u00B7 "
+                    + (Catalogo.ilimitado(pl) ? "ilimitado" : pl.getLimiteConsultas() + "/mês")));
             HBox.setHgrow(resumo, Priority.ALWAYS);
             resumo.setMaxWidth(Double.MAX_VALUE);
             HBox linha = new HBox(10, nome, resumo, b);
             linha.setAlignment(Pos.CENTER_LEFT);
             linha.setPadding(new Insets(9, 0, 9, 0));
             c.getChildren().add(linha);
-            if (i < oferta.length - 1) c.getChildren().add(UiStyles.divisor());
+            if (i < oferta.size() - 1) c.getChildren().add(UiStyles.divisor());
         }
         return c;
     }
 
+    private void mudarPlano(Plano novo) {
+        try {
+            clinica.atualizarDados(p, p, p.getNome(), novo);
+        } catch (ClinicaException ex) {
+            Dialogos.erro(ex.getMessage());
+        }
+        nav.irPaciente(Navegador.PaginaPaciente.PLANO);
+    }
+
     // ---------- Com plano ----------
     private Node cartaoPlano() {
-        int usadas = clinica.usadasNoMes(p);
-        int rest = clinica.restantes(p);
-        Plano pl = p.plano;
+        Plano pl = p.getPlano();
+        boolean ilimitado = Catalogo.ilimitado(pl);
+        int usadas = p.consultasPlanoUsadasNoMes(mes);
+        int rest = p.consultasPlanoDisponiveis(mes);
+        int limite = pl.getLimiteConsultas();
+
         VBox c = UiStyles.card();
         UiStyles.destacarCard(c, true);
         c.setSpacing(8);
         c.setPadding(new Insets(22));
-        String grande = pl.ilimitado() ? "Ilimitado" : usadas + " de " + pl.limite + " usadas";
-        String nota = pl.ilimitado()
-                ? "Sem limite mensal. " + usadas + " consultas realizadas em novembro/2026."
+        String grande = ilimitado ? "Ilimitado" : usadas + " de " + limite + " usadas";
+        String nota = ilimitado
+                ? "Sem limite mensal. " + usadas + (usadas == 1 ? " consulta" : " consultas") + " pelo plano em "
+                + Formato.mesAno(mes) + "."
                 : (rest == 1 ? "Resta 1 consulta gratuita." : "Restam " + rest + " consultas gratuitas.")
                 + " Após o limite, as consultas são cobradas como particulares.";
-        double prop = pl.ilimitado() ? 1 : (double) usadas / pl.limite;
-        c.getChildren().addAll(UiStyles.badge("PLANO " + pl.nome.toUpperCase()),
-                UiStyles.quebra(UiStyles.titulo(Formato.moeda(pl.mensalidade) + "/mês", 34)),
-                UiStyles.quebra(UiStyles.muted("Consultas gratuitas em novembro/2026")),
+        double prop = ilimitado ? 1 : (double) usadas / limite;
+        c.getChildren().addAll(UiStyles.badge("PLANO " + pl.getNome().toUpperCase()),
+                UiStyles.quebra(UiStyles.titulo(Formato.moeda(pl.getPreco()) + "/mês", 34)),
+                UiStyles.quebra(UiStyles.muted("Consultas gratuitas em " + Formato.mesAno(mes))),
                 UiStyles.quebra(UiStyles.titulo(grande, 38)), UiStyles.barraProgresso(prop), UiStyles.quebra(UiStyles.muted(nota)));
         c.setEffect(UiStyles.sombra());
         return c;
@@ -121,16 +149,18 @@ final class MeuPlanoView {
         VBox c = UiStyles.card();
         c.setSpacing(0);
         c.getChildren().addAll(UiStyles.titulo("Próximas consultas", 19), UiStyles.divisor());
-        List<Consulta> prox = clinica.doPaciente(p).stream()
-                .filter(k -> k.estado == Consulta.Estado.AGENDADA && !k.data.isBefore(Clinica.HOJE))
-                .sorted(java.util.Comparator.comparing((Consulta k) -> k.data)).toList();
+        List<Consulta> prox = p.getConsultas().stream()
+                .filter(k -> k.getEstado() == StatusConsulta.AGENDADA && !k.getData().isBefore(LocalDate.now()))
+                .sorted(Comparator.comparing(Consulta::getData)).toList();
         if (prox.isEmpty()) c.getChildren().add(UiStyles.muted("Nenhuma consulta agendada."));
         for (int i = 0; i < prox.size(); i++) {
             Consulta k = prox.get(i);
-            Label b = k.coberta ? UiStyles.badge("Coberta pelo plano")
-                    : UiStyles.badgeAlerta("Particular · " + Formato.moeda(k.valor()) + " · " + (k.paga ? "paga" : "conta pendente"));
+            Label b = k.isUsaPlano() ? UiStyles.badge("Coberta pelo plano")
+                    : UiStyles.badgeAlerta("Particular \u00B7 " + Formato.moeda(k.getValor())
+                    + " \u00B7 conta gerada após o atendimento");
             HBox bb = UiStyles.acoes(b);
-            c.getChildren().add(UiStyles.linha(cols, UiStyles.texto(Formato.data(k.data)), UiStyles.texto(k.medico.nome), bb));
+            c.getChildren().add(UiStyles.linha(cols, UiStyles.texto(Formato.data(k.getData())),
+                    UiStyles.texto(k.getMedico().getNome()), bb));
             if (i < prox.size() - 1) c.getChildren().add(UiStyles.divisor());
         }
         return c;
@@ -138,7 +168,7 @@ final class MeuPlanoView {
 
     // ---------- Agendar nova consulta (todos os estados) ----------
     private Node cartaoAgendar() {
-        boolean tem = p.plano.temPlano();
+        boolean tem = p.getPlano().temCobertura();
         VBox c = UiStyles.card();
         c.setSpacing(12);
         c.setMinWidth(370);
@@ -146,14 +176,14 @@ final class MeuPlanoView {
         c.setMaxWidth(380);
 
         ComboBox<Medico> combo = UiStyles.combo();
-        combo.getItems().addAll(clinica.buscar(p, ""));
+        combo.getItems().addAll(clinica.buscarMedicos("", p, true));
         combo.setConverter(new StringConverter<>() {
-            @Override public String toString(Medico m) { return m == null ? "" : m.nome; }
+            @Override public String toString(Medico m) { return m == null ? "" : m.getNome(); }
             @Override public Medico fromString(String s) { return null; }
         });
         combo.getSelectionModel().selectFirst();
         TextField data = UiStyles.input("dd/mm/aaaa");
-        data.setText("27/11/2026");
+        data.setText(Formato.data(LocalDate.now().plusDays(1)));
         Button agendar = UiStyles.larguraTotal(UiStyles.primario("Agendar"));
 
         c.getChildren().addAll(UiStyles.titulo("Agendar nova consulta", 19),
@@ -163,7 +193,8 @@ final class MeuPlanoView {
             Label info = UiStyles.quebra(UiStyles.texto(""));
             Runnable atualizar = () -> {
                 Medico m = combo.getValue();
-                info.setText("Consulta particular: " + Formato.moeda(m == null ? 0 : m.valorBase) + " (valor cheio, gera conta pendente)");
+                info.setText("Consulta particular: " + Formato.moeda(m == null ? 0 : m.getValorConsulta())
+                        + " (valor cheio, conta gerada após o atendimento)");
             };
             combo.valueProperty().addListener((o, a, b) -> atualizar.run());
             atualizar.run();
@@ -184,22 +215,24 @@ final class MeuPlanoView {
 
         Runnable atualizar = () -> {
             Medico m = combo.getValue();
-            detPart.setText("(" + Formato.moeda(m == null ? 0 : m.valorBase) + ", gera conta)");
-            boolean atende = m != null && m.atende(p.plano);
-            int rest = clinica.restantes(p);
+            LocalDate d = Formato.lerData(data.getText());
+            YearMonth ym = d == null ? mes : YearMonth.from(d);
+            detPart.setText("(" + Formato.moeda(m == null ? 0 : m.getValorConsulta()) + ", conta após o atendimento)");
+            boolean atende = m != null && m.atende(p.getPlano());
+            int rest = p.consultasPlanoDisponiveis(ym);
             boolean pode = atende && rest > 0;
             if (!atende) detPlano.setText("(médico não atende seu plano)");
-            else if (p.plano.ilimitado()) detPlano.setText("(sem limite)");
+            else if (Catalogo.ilimitado(p.getPlano())) detPlano.setText("(sem limite)");
             else if (rest == 0) detPlano.setText("(limite do mês atingido)");
-            else detPlano.setText("(restam " + rest + " de " + p.plano.limite + ")");
+            else detPlano.setText("(restam " + rest + " de " + p.getPlano().getLimiteConsultas() + ")");
             opPlano.setDisable(!pode);
             opPlano.setOpacity(pode ? 1 : 0.55);
             if (pode) rbPlano.setSelected(true);
             else rbPart.setSelected(true);
         };
         combo.valueProperty().addListener((o, a, b) -> atualizar.run());
+        data.textProperty().addListener((o, a, b) -> atualizar.run());
         atualizar.run();
-
         c.getChildren().addAll(opPlano, opPart, agendar);
         agendar.setOnAction(e -> agendar(combo.getValue(), data.getText(), rbPlano.isSelected()));
         return c;
@@ -219,10 +252,11 @@ final class MeuPlanoView {
         LocalDate d = Formato.lerData(texto);
         try {
             Consulta k = clinica.agendar(p, m, d, usarPlano);
-            Dialogos.info("Agendamento confirmado", "Consulta com " + m.nome + " em " + Formato.data(k.data) + ".\n"
-                    + (k.coberta ? "Coberta pelo plano." : "Consulta particular de " + Formato.moeda(k.valor()) + " (conta pendente gerada)."));
+            Dialogos.info("Agendamento confirmado", "Consulta com " + m.getNome() + " em " + Formato.data(k.getData()) + ".\n"
+                    + (k.isUsaPlano() ? "Coberta pelo plano."
+                    : "Consulta particular de " + Formato.moeda(k.getValor()) + " (a conta é gerada após o atendimento)."));
             nav.irPaciente(Navegador.PaginaPaciente.PLANO);
-        } catch (IllegalStateException ex) {
+        } catch (ClinicaException ex) {
             Dialogos.erro(ex.getMessage());
         }
     }

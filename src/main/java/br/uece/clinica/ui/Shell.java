@@ -1,4 +1,4 @@
-package view;
+package br.uece.clinica.ui;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -8,8 +8,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.*;
-import model.Clinica;
-import util.UiStyles;
+import br.uece.clinica.util.Marca;
+import br.uece.clinica.util.UiStyles;
 
 import java.util.List;
 
@@ -25,7 +25,7 @@ final class Shell {
         lateral.setPrefWidth(220);
         lateral.setMaxWidth(220);
         lateral.setStyle("-fx-background-color: " + UiStyles.PETROLEO + ";");
-        Label marca = new Label("Clínica " + Clinica.NOME);
+        Label marca = new Label(Marca.NOME);
         marca.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 18px;");
         marca.setPadding(new Insets(0, 0, 20, 14));
         lateral.getChildren().add(marca);

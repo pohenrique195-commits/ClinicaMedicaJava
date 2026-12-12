@@ -1,9 +1,11 @@
-package util;
+package br.uece.clinica.util;
 
 import java.text.Normalizer;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.TextStyle;
 import java.util.Locale;
 
 /** Formatação e leitura de valores no padrão brasileiro. */
@@ -20,6 +22,11 @@ public final class Formato {
 
     public static String data(LocalDate d) {
         return DATA.format(d);
+    }
+
+    /** Ex.: "dezembro/2026". */
+    public static String mesAno(YearMonth m) {
+        return m.getMonth().getDisplayName(TextStyle.FULL, BR) + "/" + m.getYear();
     }
 
     public static String diaMes(LocalDate d) {

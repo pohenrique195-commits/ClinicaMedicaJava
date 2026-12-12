@@ -1,64 +1,92 @@
 package br.uece.clinica.ui;
 
 import br.uece.clinica.model.Medico;
+import br.uece.clinica.service.Clinica;
 import br.uece.clinica.service.Estatisticas;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import br.uece.clinica.util.Formato;
+import br.uece.clinica.util.UiStyles;
 
 import java.util.Map;
 
-class EstatisticasView extends VBox {
-    private static final double LARGURA_MAXIMA_BARRA = 340;
+/** Médico: estatísticas da clínica, calculadas a partir do banco. */
+final class EstatisticasView {
+    private EstatisticasView() {}
 
-    EstatisticasView(PainelMedicoView painel) {
-        super(14);
-        Estatisticas e = painel.clinica().estatisticas();
+    static Node construir(Clinica clinica) {
+        Estatisticas est = clinica.estatisticas();
 
-        getChildren().addAll(Util.label("Estatísticas", "titulo"),
-                Util.label("Números de toda a clínica.", "subtitulo"));
-
-        FlowPane indicadores = new FlowPane(14, 14);
-        indicadores.getChildren().addAll(
-                indicador("Consultas realizadas", String.valueOf(e.consultasRealizadas()), null),
-                indicador("Média geral de avaliações",
-                        e.totalAvaliacoes() == 0 ? "—" : "★ " + Util.media(e.mediaGeral()),
-                        e.totalAvaliacoes() + (e.totalAvaliacoes() == 1 ? " avaliação" : " avaliações")),
-                indicador("Médico mais bem avaliado",
-                        e.maisBemAvaliado() == null ? "—" : e.maisBemAvaliado().getNome(),
-                        e.maisBemAvaliado() == null ? null : "★ " + Util.media(e.maisBemAvaliado().getMediaAvaliacoes())),
-                indicador("Especialidade mais procurada",
-                        e.especialidadeMaisProcurada() == null ? "—" : e.especialidadeMaisProcurada(), null));
-        getChildren().add(indicadores);
-
-        VBox porMedico = Util.card(Util.label("Consultas realizadas por médico", "secao"));
-        int maior = 1;
-        for (int v : e.realizadasPorMedico().values()) maior = Math.max(maior, v);
-        for (Map.Entry<Medico, Integer> entrada : e.realizadasPorMedico().entrySet()) {
-            Label nome = Util.label(entrada.getKey().getNome(), "");
-            nome.setMinWidth(190);
-            Region barra = new Region();
-            barra.getStyleClass().add("barra");
-            barra.setPrefHeight(16);
-            barra.setMinHeight(16);
-            double largura = LARGURA_MAXIMA_BARRA * entrada.getValue() / maior;
-            barra.setPrefWidth(entrada.getValue() == 0 ? 0 : Math.max(4, largura));
-            barra.setMaxWidth(barra.getPrefWidth());
-            HBox linha = new HBox(12, nome, barra, Util.label(String.valueOf(entrada.getValue()), "secao"));
-            linha.setAlignment(Pos.CENTER_LEFT);
-            porMedico.getChildren().add(linha);
+        // GridPane com 4 colunas de 25%: garante cards de larguras iguais
+        GridPane kpis = new GridPane();
+        kpis.setHgap(16);
+        for (int i = 0; i < 4; i++) {
+            ColumnConstraints cc = new ColumnConstraints();
+            cc.setPercentWidth(25);
+            kpis.getColumnConstraints().add(cc);
         }
-        getChildren().add(porMedico);
+        Medico melhor = est.maisBemAvaliado();
+        Node[] cards = {
+                kpi("Consultas realizadas", String.valueOf(est.consultasRealizadas()), UiStyles.TEXTO, 34),
+                kpi("Média geral", est.totalAvaliacoes() == 0 ? "-" : "\u2605 " + Formato.nota(est.mediaGeral()),
+                        UiStyles.ESTRELA, 34),
+                kpi("Mais bem avaliado", melhor == null ? "-" : melhor.getNome(), UiStyles.TEXTO, 18),
+                kpi("Especialidade mais procurada",
+                        est.especialidadeMaisProcurada() == null ? "-" : est.especialidadeMaisProcurada(),
+                        UiStyles.TEXTO, 18)};
+        for (int i = 0; i < cards.length; i++) kpis.add(cards[i], i, 0);
+
+        VBox grafico = UiStyles.card();
+        grafico.setSpacing(12);
+        grafico.setMinHeight(380);
+        grafico.getChildren().add(UiStyles.titulo("Consultas realizadas por médico", 19));
+        int maximo = est.realizadasPorMedico().values().stream().mapToInt(Integer::intValue).max().orElse(0);
+        for (Map.Entry<Medico, Integer> e : est.realizadasPorMedico().entrySet())
+            grafico.getChildren().add(barra(e.getKey().getNome(), e.getValue(), Math.max(1, maximo)));
+        return new VBox(16, kpis, grafico);
     }
 
-    private VBox indicador(String rotulo, String valor, String complemento) {
-        VBox card = Util.card(Util.label(rotulo, "rotulo"), Util.label(valor, "kpi-valor"));
-        if (complemento != null) card.getChildren().add(Util.label(complemento, "subtitulo"));
-        card.setPrefWidth(250);
-        card.setMinWidth(250);
-        return card;
+    private static Node kpi(String rotulo, String valor, String cor, int tamanho) {
+        Label r = UiStyles.quebra(UiStyles.muted(rotulo));
+        Label v = new Label(valor);
+        v.setWrapText(true);
+        v.setStyle("-fx-text-fill: " + cor + "; -fx-font-weight: bold; -fx-font-size: " + tamanho + "px;");
+        VBox c = UiStyles.card();
+        c.setSpacing(2);
+        c.getChildren().addAll(r, v);
+        c.setMaxWidth(Double.MAX_VALUE);
+        c.setMaxHeight(Double.MAX_VALUE);
+        GridPane.setFillHeight(c, true);
+        return c;
+    }
+
+    /** Barra horizontal feita com Region arredondada; largura proporcional ao valor. */
+    private static Node barra(String nome, int valor, int maximo) {
+        Label n = UiStyles.texto(nome);
+        n.setMinWidth(200);
+        n.setPrefWidth(200);
+        Region fatia = new Region();
+        fatia.setPrefHeight(30);
+        fatia.setStyle("-fx-background-color: " + UiStyles.PRIMARIA + "; -fx-background-radius: 5;");
+        Label num = new Label(String.valueOf(valor));
+        num.setStyle("-fx-text-fill: " + UiStyles.TEXTO + "; -fx-font-weight: bold; -fx-font-size: 16px;");
+        Pane area = new Pane(fatia, num);
+        area.setMinHeight(30);
+        area.setPrefHeight(30);
+        fatia.prefWidthProperty().bind(area.widthProperty().multiply(0.84 * valor / maximo));
+        num.layoutXProperty().bind(fatia.prefWidthProperty().add(16));
+        num.setLayoutY(3);
+        HBox.setHgrow(area, Priority.ALWAYS);
+        HBox linha = new HBox(n, area);
+        linha.setAlignment(Pos.CENTER_LEFT);
+        return linha;
     }
 }

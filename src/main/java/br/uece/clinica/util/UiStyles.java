@@ -1,4 +1,4 @@
-package util;
+package br.uece.clinica.util;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.geometry.Insets;

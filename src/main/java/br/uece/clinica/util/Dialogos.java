@@ -1,4 +1,4 @@
-package util;
+package br.uece.clinica.util;
 
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;

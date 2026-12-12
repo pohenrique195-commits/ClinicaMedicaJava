@@ -1,27 +1,39 @@
-package view;
+package br.uece.clinica.ui;
 
+import br.uece.clinica.exception.ClinicaException;
+import br.uece.clinica.model.planos.Plano;
 import javafx.geometry.Insets;
 import javafx.scene.Parent;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import model.Clinica;
-import model.Paciente;
-import model.Plano;
-import util.Dialogos;
-import util.UiStyles;
+import javafx.scene.control.Button;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import br.uece.clinica.util.Catalogo;
+import br.uece.clinica.util.Dialogos;
+import br.uece.clinica.util.Formato;
+import br.uece.clinica.util.UiStyles;
+
+import java.time.LocalDate;
+import java.util.List;
 
 public final class CadastroPacienteView {
     private CadastroPacienteView() {}
 
     public static Parent criar(Navegador nav) {
         TextField nome = UiStyles.input("");
-        TextField idade = UiStyles.input("");
-        idade.setPrefWidth(150);
-        idade.setMinWidth(150);
+        TextField nascimento = UiStyles.input("dd/mm/aaaa");
+        nascimento.setPrefWidth(150);
+        nascimento.setMinWidth(150);
         HBox.setHgrow(nome, Priority.ALWAYS);
         VBox colNome = UiStyles.campo("Nome completo", nome);
         HBox.setHgrow(colNome, Priority.ALWAYS);
-        HBox linha1 = new HBox(18, colNome, UiStyles.campo("Idade", idade));
+        HBox linha1 = new HBox(18, colNome, UiStyles.campo("Data de nascimento", nascimento));
 
         // Cartões de plano (2x2) ligados a um ToggleGroup de RadioButton
         ToggleGroup grupo = new ToggleGroup();
@@ -33,21 +45,21 @@ public final class CadastroPacienteView {
             cc.setPercentWidth(50);
             planos.getColumnConstraints().add(cc);
         }
-        RadioButton[] radios = new RadioButton[Plano.values().length];
-        for (Plano p : Plano.values()) {
+        List<Plano> opcoes = Catalogo.planos();
+        for (int i = 0; i < opcoes.size(); i++) {
+            Plano p = opcoes.get(i);
             RadioButton rb = new RadioButton();
             rb.setToggleGroup(grupo);
             rb.setUserData(p);
-            radios[p.ordinal()] = rb;
-            String titulo = p.temPlano() ? p.tituloComPreco() : p.nome;
-            HBox cartao = UiStyles.cartaoOpcao(rb, rb.selectedProperty(), UiStyles.tituloDescricao(titulo, p.descricao));
-            planos.add(cartao, p.ordinal() % 2, p.ordinal() / 2);
+            HBox cartao = UiStyles.cartaoOpcao(rb, rb.selectedProperty(),
+                    UiStyles.tituloDescricao(Catalogo.tituloComPreco(p), Catalogo.descricao(p)));
+            planos.add(cartao, i % 2, i / 2);
+            if (i == 0) rb.setSelected(true);
         }
-        radios[Plano.NENHUM.ordinal()].setSelected(true);
 
-        TextField usuario = UiStyles.input("");
+        TextField cpf = UiStyles.input("000.000.000-00");
         PasswordField senha = UiStyles.senha();
-        VBox cu = UiStyles.campo("Usuário", usuario);
+        VBox cu = UiStyles.campo("CPF", cpf);
         VBox cs = UiStyles.campo("Senha", senha);
         HBox.setHgrow(cu, Priority.ALWAYS);
         HBox.setHgrow(cs, Priority.ALWAYS);
@@ -61,18 +73,15 @@ public final class CadastroPacienteView {
         Button voltar = UiStyles.outline("Voltar ao login");
         voltar.setOnAction(e -> nav.irLogin());
         cadastrar.setOnAction(e -> {
-            int id;
-            try {
-                id = Integer.parseInt(idade.getText().trim());
-            } catch (NumberFormatException ex) {
-                id = -1;
-            }
-            if (nome.getText().isBlank()) { Dialogos.erro("Informe o nome completo."); return; }
-            if (id < 0 || id > 120) { Dialogos.erro("Informe uma idade válida."); return; }
-            if (usuario.getText().isBlank() || senha.getText().isBlank()) { Dialogos.erro("Informe usuário e senha."); return; }
-            if (Clinica.get().usuarioExiste(usuario.getText())) { Dialogos.erro("Este usuário já existe."); return; }
+            LocalDate nasc = Formato.lerData(nascimento.getText());
+            if (nasc == null) { Dialogos.erro("Informe a data de nascimento no formato dd/mm/aaaa."); return; }
             Plano plano = (Plano) grupo.getSelectedToggle().getUserData();
-            Clinica.get().cadastrar(new Paciente(nome.getText().trim(), id, plano, usuario.getText().trim(), senha.getText()));
+            try {
+                nav.clinica().cadastrarPaciente(nome.getText(), nasc, cpf.getText(), senha.getText(), plano);
+            } catch (ClinicaException ex) {
+                Dialogos.erro(ex.getMessage());
+                return;
+            }
             Dialogos.info("Cadastro concluído", "Paciente cadastrado. Faça login para continuar.");
             nav.irLogin();
         });

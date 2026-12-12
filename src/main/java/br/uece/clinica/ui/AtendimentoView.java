@@ -2,116 +2,218 @@ package br.uece.clinica.ui;
 
 import br.uece.clinica.exception.ClinicaException;
 import br.uece.clinica.model.Consulta;
+import br.uece.clinica.model.Medico;
 import br.uece.clinica.model.Paciente;
 import br.uece.clinica.model.Prontuario;
+import br.uece.clinica.model.enums.StatusConsulta;
 import br.uece.clinica.service.Clinica;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Cursor;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import br.uece.clinica.util.Dialogos;
+import br.uece.clinica.util.Catalogo;
+import br.uece.clinica.util.Formato;
+import br.uece.clinica.util.UiStyles;
 
+import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
-class AtendimentoView extends VBox {
-    AtendimentoView(PainelMedicoView painel, Consulta consulta) {
-        super(14);
-        Clinica clinica = painel.clinica();
-        Paciente paciente = consulta.getPaciente();
+/** Médico: agenda do dia, histórico do paciente e registro de prontuário. */
+final class AtendimentoView {
+    private final Navegador nav;
+    private final Medico medico;
+    private final Clinica clinica;
+    private LocalDate dia = LocalDate.now();
+    private Consulta selecionada;
 
-        getChildren().addAll(
-                Util.label("Atendimento", "titulo"),
-                Util.label(painel.medico().getNome() + " · " + painel.medico().getEspecialidade().getNome(), "subtitulo"));
+    private final VBox esquerda = new VBox(16);
+    private final VBox direita = UiStyles.card();
 
-        VBox historico = new VBox(10);
-        historico.setPrefWidth(390);
-        historico.setMinWidth(390);
+    AtendimentoView(Navegador nav, Medico medico) {
+        this.nav = nav;
+        this.medico = medico;
+        this.clinica = nav.clinica();
+    }
+
+    Node construir() {
+        esquerda.setMinWidth(320);
+        esquerda.setPrefWidth(340);
+        esquerda.setMaxWidth(380);
+        direita.setSpacing(14);
+        HBox.setHgrow(direita, Priority.ALWAYS);
+        HBox colunas = new HBox(18, esquerda, direita);
+        colunas.setFillHeight(false);
+        render();
+        return colunas;
+    }
+
+    private static boolean mesma(Consulta a, Consulta b) {
+        return a != null && b != null && a.getId().equals(b.getId());
+    }
+
+    private void render() {
+        List<Consulta> lista = clinica.consultasDoDia(medico, dia);
+        Consulta atual = selecionada;
+        selecionada = lista.stream().filter(c -> mesma(c, atual)).findFirst().orElse(null);
+        if (selecionada == null) {
+            selecionada = lista.stream().filter(c -> c.getEstado() == StatusConsulta.AGENDADA).findFirst()
+                    .orElse(lista.isEmpty() ? null : lista.get(0));
+        }
+        esquerda.getChildren().setAll(cartaoAgenda(lista));
+        if (selecionada != null) esquerda.getChildren().add(cartaoHistorico());
+        renderProntuario();
+    }
+
+    private Node cartaoAgenda(List<Consulta> lista) {
+        VBox c = UiStyles.card();
+        c.setSpacing(0);
+        TextField campo = UiStyles.input("dd/mm/aaaa");
+        campo.setText(Formato.data(dia));
+        campo.setPrefWidth(112);
+        campo.setMaxWidth(112);
+        campo.setStyle(campo.getStyle() + " -fx-padding: 6 10 6 10;");
+        campo.setOnAction(e -> {
+            LocalDate d = Formato.lerData(campo.getText());
+            if (d == null) { Dialogos.erro("Informe uma data válida (dd/mm/aaaa)."); return; }
+            dia = d;
+            selecionada = null;
+            render();
+        });
+        Label titulo = UiStyles.titulo("Agenda de " + Formato.diaMes(dia), 20);
+        titulo.setMinWidth(Region.USE_PREF_SIZE);
+        int lim = clinica.limiteDiario(medico);
+        Label sub = UiStyles.muted(lista.size() + (lista.size() == 1 ? " consulta" : " consultas") + ", limite " + lim);
+        sub.setMinWidth(Region.USE_PREF_SIZE);
+        HBox subLinha = new HBox(sub, UiStyles.espacador(), campo);
+        subLinha.setAlignment(Pos.CENTER_LEFT);
+        subLinha.setPadding(new Insets(2, 0, 8, 0));
+        c.getChildren().addAll(titulo, subLinha, UiStyles.divisor());
+        if (lista.isEmpty()) {
+            Label vazio = UiStyles.muted("Nenhuma consulta nesta data.");
+            vazio.setPadding(new Insets(12, 0, 4, 0));
+            c.getChildren().add(vazio);
+        }
+        for (int i = 0; i < lista.size(); i++) {
+            Consulta k = lista.get(i);
+            Label nome = UiStyles.texto(k.getPaciente().getNome());
+            nome.setStyle(nome.getStyle() + " -fx-font-size: 15px;");
+            Label badge = k.getEstado() == StatusConsulta.REALIZADA ? UiStyles.badge("REALIZADA") : UiStyles.badge("AGENDADA");
+            HBox linha = new HBox(nome, UiStyles.espacador(), badge);
+            linha.setAlignment(Pos.CENTER_LEFT);
+            linha.setPadding(new Insets(11, 8, 11, 8));
+            linha.setCursor(Cursor.HAND);
+            if (mesma(k, selecionada))
+                linha.setStyle("-fx-background-color: " + UiStyles.MENTA_SUAVE + "; -fx-background-radius: 6;");
+            linha.setOnMouseClicked(e -> {
+                selecionada = k;
+                render();
+            });
+            c.getChildren().add(linha);
+            if (i < lista.size() - 1) c.getChildren().add(UiStyles.divisor());
+        }
+        return c;
+    }
+
+    private Node cartaoHistorico() {
+        Paciente paciente = selecionada.getPaciente();
+        VBox c = UiStyles.card();
+        c.setSpacing(10);
+        c.getChildren().add(UiStyles.titulo("Histórico de " + paciente.getNome(), 20));
+        List<Prontuario> regs;
         try {
-            List<Prontuario> itens = clinica.historicoDoPaciente(painel.medico(), paciente);
-            historico.getChildren().addAll(
-                    Util.label("Histórico completo de " + paciente.getNome(), "secao"),
-                    Util.label(itens.size() + (itens.size() == 1 ? " consulta realizada" : " consultas realizadas"),
-                            "subtitulo"));
-            for (Prontuario p : itens) historico.getChildren().add(cartaoHistorico(p));
+            regs = clinica.atendimentosDoMedico(medico, paciente);
         } catch (ClinicaException ex) {
-            historico.getChildren().add(Util.label(ex.getMessage(), "aviso"));
+            regs = List.of();
+        }
+        if (regs.isEmpty()) c.getChildren().add(UiStyles.muted("Sem registros anteriores."));
+        for (Prontuario r : regs) c.getChildren().add(UiStyles.quebra(UiStyles.muted(Catalogo.resumo(r))));
+        return c;
+    }
+
+    private void renderProntuario() {
+        direita.getChildren().clear();
+        if (selecionada == null) {
+            direita.getChildren().add(UiStyles.muted("Nenhuma consulta selecionada. Escolha uma data com consultas agendadas."));
+            return;
+        }
+        Consulta k = selecionada;
+        Paciente paciente = k.getPaciente();
+        String plano = paciente.getPlano().temCobertura() ? "Plano " + paciente.getPlano().getNome() : "Sem plano";
+        direita.getChildren().add(UiStyles.quebra(UiStyles.titulo("Paciente: " + paciente.getNome() + " \u00B7 "
+                + paciente.getIdade() + " anos \u00B7 " + plano, 19)));
+
+        String[] nomes = {"Sintomas", "Diagnóstico", "Tratamento", "Medicamentos", "Exames solicitados", "Observações"};
+        TextArea[] areas = new TextArea[6];
+        GridPane grade = new GridPane();
+        grade.setHgap(14);
+        grade.setVgap(12);
+        for (int i = 0; i < 2; i++) {
+            ColumnConstraints cc = new ColumnConstraints();
+            cc.setPercentWidth(50);
+            grade.getColumnConstraints().add(cc);
+        }
+        for (int i = 0; i < 6; i++) {
+            areas[i] = UiStyles.area(3);
+            grade.add(UiStyles.campo(nomes[i], areas[i]), i % 2, i / 2);
+        }
+        direita.getChildren().add(grade);
+
+        if (k.getEstado() == StatusConsulta.REALIZADA) {
+            Prontuario r = k.getProntuario();
+            if (r != null) {
+                String[] vals = {r.getSintomas(), r.getDiagnostico(), r.getTratamento(), r.getMedicamentos(),
+                        r.getExames(), r.getObservacao()};
+                for (int i = 0; i < 6; i++) areas[i].setText(vals[i]);
+            }
+            for (TextArea a : areas) a.setEditable(false);
+            direita.getChildren().add(UiStyles.badge("Consulta já realizada - prontuário registrado"));
+            return;
         }
 
-        TextArea sintomas = campo(4);
-        TextArea diagnostico = campo(4);
-        TextArea tratamento = campo(4);
-        TextArea medicamentos = campo(4);
-        TextArea exames = campo(4);
-        TextArea observacoes = campo(4);
-
-        // Dois campos por linha, como no PDF
-        GridPane grade = new GridPane();
-        grade.setHgap(16);
-        grade.setVgap(10);
-        ColumnConstraints esquerda = new ColumnConstraints();
-        esquerda.setPercentWidth(50);
-        ColumnConstraints direita = new ColumnConstraints();
-        direita.setPercentWidth(50);
-        grade.getColumnConstraints().addAll(esquerda, direita);
-        grade.add(celula("Sintomas", sintomas), 0, 0);
-        grade.add(celula("Diagnóstico", diagnostico), 1, 0);
-        grade.add(celula("Tratamento", tratamento), 0, 1);
-        grade.add(celula("Medicamentos", medicamentos), 1, 1);
-        grade.add(celula("Exames solicitados", exames), 0, 2);
-        grade.add(celula("Observações", observacoes), 1, 2);
-
-        Button registrar = Util.botao("Registrar e realizar consulta", "btn-primario");
-        registrar.setOnAction(e -> {
+        Button realizar = UiStyles.primario("Registrar e realizar consulta");
+        Button cancelar = UiStyles.outline("Cancelar consulta");
+        realizar.setOnAction(e -> {
             try {
-                clinica.realizarConsulta(painel.medico(), consulta, sintomas.getText(), diagnostico.getText(),
-                        tratamento.getText(), medicamentos.getText(), exames.getText(), observacoes.getText());
-                Util.info("Consulta realizada", consulta.getPagamento() == null
-                        ? "Consulta realizada. Coberta pelo plano: nenhuma conta foi gerada."
-                        : "Consulta realizada. Conta de " + Util.dinheiro(consulta.getPagamento().getValor())
-                        + " gerada para o paciente.");
-                painel.irParaAgenda(consulta.getData());
+                clinica.realizarConsulta(medico, k, areas[0].getText(), areas[1].getText(), areas[2].getText(),
+                        areas[3].getText(), areas[4].getText(), areas[5].getText());
             } catch (ClinicaException ex) {
-                Util.erro(ex.getMessage());
+                Dialogos.erro(ex.getMessage());
+                return;
             }
+            Dialogos.info("Consulta realizada", "Prontuário registrado para " + paciente.getNome() + ".");
+            render();
         });
-
-        VBox formulario = Util.card(
-                Util.label("Paciente: " + paciente.getNome() + " · " + paciente.getIdade() + " anos · "
-                        + (paciente.getPlano().temCobertura() ? "Plano " + paciente.getPlano().getNome() : "Sem plano"),
-                        "secao"),
-                grade, registrar);
-        formulario.setPadding(new Insets(16));
-        HBox.setHgrow(formulario, Priority.ALWAYS);
-
-        HBox corpo = new HBox(16, historico, formulario);
-        getChildren().add(corpo);
-    }
-
-    private static VBox celula(String rotulo, TextArea campo) {
-        return new VBox(4, Util.label(rotulo, "rotulo"), campo);
-    }
-
-    private TextArea campo(int linhas) {
-        TextArea t = new TextArea();
-        t.setPrefRowCount(linhas);
-        t.setWrapText(true);
-        return t;
-    }
-
-    private VBox cartaoHistorico(Prontuario p) {
-        VBox card = Util.card(
-                Util.label(Util.data(p.getData()) + " · " + p.getMedico().getNome(), "nome-medico"),
-                Util.label("Sintomas: " + Util.vazioComoTraco(p.getSintomas()), "subtitulo"),
-                Util.label("Diagnóstico: " + Util.vazioComoTraco(p.getDiagnostico()), "subtitulo"),
-                Util.label("Medicamentos: " + Util.vazioComoTraco(p.getMedicamentos())
-                        + " · Exames: " + Util.vazioComoTraco(p.getExames()), "subtitulo"));
-        card.getStyleClass().add("card-clicavel");
-        card.setCursor(Cursor.HAND);
-        card.setOnMouseClicked(e -> ProntuarioDialogo.mostrar(p, false));
-        return card;
+        cancelar.setOnAction(e -> {
+            if (!Dialogos.confirmar("Cancelar a consulta de " + paciente.getNome() + "?")) return;
+            Set<String> antes = new HashSet<>();
+            for (Consulta x : clinica.consultasDoDia(medico, k.getData())) antes.add(x.getId());
+            try {
+                clinica.cancelar(paciente, k);
+            } catch (ClinicaException ex) {
+                Dialogos.erro(ex.getMessage());
+                return;
+            }
+            // quem entrou na agenda depois do cancelamento veio da lista de espera
+            for (Consulta x : clinica.consultasDoDia(medico, k.getData())) {
+                if (!antes.contains(x.getId()))
+                    Dialogos.info("Lista de espera", x.getPaciente().getNome() + " foi promovido(a) da lista de espera para esta vaga.");
+            }
+            selecionada = null;
+            render();
+        });
+        direita.getChildren().add(UiStyles.botoes(realizar, cancelar));
     }
 }

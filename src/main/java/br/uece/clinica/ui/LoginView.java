@@ -1,113 +1,117 @@
 package br.uece.clinica.ui;
 
 import br.uece.clinica.exception.ClinicaException;
-import br.uece.clinica.model.Medico;
-import br.uece.clinica.model.Paciente;
+import br.uece.clinica.service.Clinica;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.*;
+import javafx.scene.Parent;
+import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import br.uece.clinica.util.Marca;
+import br.uece.clinica.util.UiStyles;
 
-class LoginView extends StackPane {
-    private static final String SUBTITULO_PACIENTE = "Agende consultas, acompanhe seu prontuário e suas contas.";
-    private static final String SUBTITULO_MEDICO = "Gerencie sua agenda, seus atendimentos e seus pacientes.";
+public final class LoginView {
+    private LoginView() {}
 
-    LoginView(ClinicaApp app, String cpfInicial) {
-        this(app, cpfInicial, "", false);
-    }
+    public static Parent criar(Navegador nav) {
+        // ----- Esquerda: painel de marca -----
+        Label marca = new Label(Marca.NOME);
+        marca.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 44px;");
+        Label sub = new Label("Agende consultas, acompanhe seu prontuário e suas contas.");
+        sub.setWrapText(true);
+        sub.setMaxWidth(460);
+        sub.setStyle("-fx-text-fill: " + UiStyles.MENTA + "; -fx-font-size: 19px;");
+        VBox esquerda = new VBox(8, marca, sub);
+        esquerda.setAlignment(Pos.BOTTOM_LEFT);
+        esquerda.setPadding(new Insets(64));
+        esquerda.setStyle("-fx-background-color: " + UiStyles.PETROLEO + ";");
 
-    LoginView(ClinicaApp app, String cpfInicial, String crmInicial, boolean abrirNaAbaMedico) {
-        getStyleClass().add("fundo");
+        // ----- Direita: card de login -----
+        ToggleGroup perfil = new ToggleGroup();
+        ToggleButton tPaciente = UiStyles.toggleAba("Paciente", perfil);
+        ToggleButton tMedico = UiStyles.toggleAba("Médico", perfil);
+        tPaciente.setSelected(true);
+        perfil.selectedToggleProperty().addListener((o, antigo, novo) -> {
+            if (novo == null && antigo != null) antigo.setSelected(true); // sempre um perfil ativo
+        });
+        HBox.setHgrow(tPaciente, Priority.ALWAYS);
+        HBox.setHgrow(tMedico, Priority.ALWAYS);
+        HBox abas = new HBox(12, tPaciente, tMedico);
 
-        TextField cpf = new TextField(cpfInicial);
-        cpf.setPromptText("000.000.000-00");
-        PasswordField senhaPaciente = new PasswordField();
-        Button entrarPaciente = Util.botao("Entrar", "btn-primario");
-        entrarPaciente.setMaxWidth(Double.MAX_VALUE);
-        Button cadastrarPaciente = Util.botao("Cadastrar paciente", "link");
+        Label rotuloUsuario = UiStyles.rotulo("CPF");
+        TextField usuario = UiStyles.input("000.000.000-00");
+        VBox campoUsuario = new VBox(5, rotuloUsuario, usuario);
+        PasswordField senha = UiStyles.senha();
+        Label erro = UiStyles.quebra(new Label());
+        erro.setStyle("-fx-text-fill: " + UiStyles.ALERTA_TEXTO + "; -fx-font-size: 13px;");
+        erro.setVisible(false);
+        erro.setManaged(false);
+        Button entrar = UiStyles.larguraTotal(UiStyles.primario("Entrar"));
 
-        entrarPaciente.setOnAction(e -> {
+        Hyperlink cadastro = new Hyperlink("Primeiro acesso? Cadastrar paciente");
+        cadastro.setStyle("-fx-text-fill: " + UiStyles.TEXTO2 + "; -fx-font-size: 14px; -fx-border-color: transparent; "
+                + "-fx-focus-color: transparent; -fx-faint-focus-color: transparent;");
+        cadastro.setMaxWidth(Double.MAX_VALUE);
+        cadastro.setAlignment(Pos.CENTER);
+        tPaciente.selectedProperty().addListener((o, a, sel) -> {
+            cadastro.setText(sel ? "Primeiro acesso? Cadastrar paciente" : "Primeiro acesso? Cadastrar médico");
+            rotuloUsuario.setText(sel ? "CPF" : "CRM");
+            usuario.setPromptText(sel ? "000.000.000-00" : "CRM/CE 00000");
+            usuario.clear();
+            erro.setVisible(false);
+            erro.setManaged(false);
+        });
+        cadastro.setOnAction(e -> {
+            if (tPaciente.isSelected()) nav.irCadastroPaciente();
+            else nav.irCadastroMedico();
+        });
+
+        Runnable acaoEntrar = () -> {
+            Clinica c = nav.clinica();
             try {
-                Paciente p = app.getClinica().loginPaciente(cpf.getText(), senhaPaciente.getText());
-                app.entrar(p);
+                Object pessoa = tPaciente.isSelected()
+                        ? c.loginPaciente(usuario.getText(), senha.getText())
+                        : c.loginMedico(usuario.getText(), senha.getText());
+                nav.entrar(pessoa);
             } catch (ClinicaException ex) {
-                Util.erro(ex.getMessage());
-                senhaPaciente.clear();
-                senhaPaciente.requestFocus();
+                erro.setText(ex.getMessage());
+                erro.setVisible(true);
+                erro.setManaged(true);
             }
-        });
-        cadastrarPaciente.setOnAction(e -> app.mostrarCadastro());
+        };
+        entrar.setOnAction(e -> acaoEntrar.run());
+        senha.setOnAction(e -> acaoEntrar.run());
+        usuario.setOnAction(e -> senha.requestFocus());
 
-        VBox formPaciente = new VBox(8,
-                Util.label("CPF (seu usuário)", "rotulo"), cpf,
-                Util.label("Senha", "rotulo"), senhaPaciente,
-                entrarPaciente,
-                Util.label("Demonstração: CPF 111.111.111-11 · senha 1234", "dica"),
-                rodape("Primeiro acesso?", cadastrarPaciente));
-        formPaciente.setPadding(new Insets(16, 0, 0, 0));
+        VBox card = UiStyles.card();
+        card.setSpacing(14);
+        card.setPadding(new Insets(22));
+        card.setMaxWidth(400);
+        card.setMinWidth(400);
+        card.setMaxHeight(Region.USE_PREF_SIZE);
+        card.getChildren().addAll(UiStyles.titulo("Entrar", 24), abas,
+                campoUsuario, UiStyles.campo("Senha", senha), erro, entrar, cadastro);
+        StackPane direita = new StackPane(card);
+        direita.setStyle("-fx-background-color: " + UiStyles.FUNDO + ";");
 
-        TextField crm = new TextField(crmInicial);
-        crm.setPromptText("CRM/CE 00000");
-        PasswordField senhaMedico = new PasswordField();
-        Button entrarMedico = Util.botao("Entrar", "btn-primario");
-        entrarMedico.setMaxWidth(Double.MAX_VALUE);
-        Button cadastrarMedico = Util.botao("Cadastrar médico", "link");
-
-        entrarMedico.setOnAction(e -> {
-            try {
-                Medico m = app.getClinica().loginMedico(crm.getText(), senhaMedico.getText());
-                app.entrarMedico(m);
-            } catch (ClinicaException ex) {
-                Util.erro(ex.getMessage());
-                senhaMedico.clear();
-                senhaMedico.requestFocus();
-            }
-        });
-        cadastrarMedico.setOnAction(e -> app.mostrarCadastroMedico());
-
-        VBox formMedico = new VBox(8,
-                Util.label("CRM (seu usuário)", "rotulo"), crm,
-                Util.label("Senha", "rotulo"), senhaMedico,
-                entrarMedico,
-                Util.label("Demonstração: CRM/CE 10001 · senha 1234", "dica"),
-                rodape("Primeiro acesso?", cadastrarMedico));
-        formMedico.setPadding(new Insets(16, 0, 0, 0));
-
-        Tab abaPaciente = new Tab("Paciente", formPaciente);
-        Tab abaMedico = new Tab("Médico", formMedico);
-        abaPaciente.setClosable(false);
-        abaMedico.setClosable(false);
-        TabPane abas = new TabPane(abaPaciente, abaMedico);
-
-        Label subtitulo = Util.label(SUBTITULO_PACIENTE, "subtitulo");
-        abas.getSelectionModel().selectedItemProperty().addListener((o, antiga, atual) -> {
-            boolean medico = atual == abaMedico;
-            subtitulo.setText(medico ? SUBTITULO_MEDICO : SUBTITULO_PACIENTE);
-            entrarPaciente.setDefaultButton(!medico);
-            entrarMedico.setDefaultButton(medico);
-        });
-        if (abrirNaAbaMedico) {
-            abas.getSelectionModel().select(abaMedico);
-        } else {
-            entrarPaciente.setDefaultButton(true);
-        }
-
-        VBox cartao = Util.card(Util.label("Policlínica", "titulo"), subtitulo, abas);
-        cartao.setMaxWidth(420);
-        cartao.setMaxHeight(Region.USE_PREF_SIZE);
-        cartao.setSpacing(12);
-        cartao.setPadding(new Insets(28));
-
-        setAlignment(Pos.CENTER);
-        getChildren().add(cartao);
-    }
-
-    private HBox rodape(String texto, Button link) {
-        HBox caixa = new HBox(6, Util.label(texto, "subtitulo"), link);
-        caixa.setAlignment(Pos.CENTER);
-        return caixa;
+        HBox raiz = new HBox(esquerda, direita);
+        esquerda.prefWidthProperty().bind(raiz.widthProperty().divide(2));
+        direita.prefWidthProperty().bind(raiz.widthProperty().divide(2));
+        esquerda.setMinWidth(0);
+        direita.setMinWidth(0);
+        HBox.setHgrow(esquerda, Priority.ALWAYS);
+        HBox.setHgrow(direita, Priority.ALWAYS);
+        raiz.setStyle(UiStyles.FONTE + " -fx-font-size: 14px;");
+        return raiz;
     }
 }

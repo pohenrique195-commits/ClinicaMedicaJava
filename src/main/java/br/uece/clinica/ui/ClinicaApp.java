@@ -1,60 +1,32 @@
 package br.uece.clinica.ui;
 
-import br.uece.clinica.model.Medico;
-import br.uece.clinica.model.Paciente;
 import br.uece.clinica.repository.Banco;
 import br.uece.clinica.service.Clinica;
 import javafx.application.Application;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.stage.Stage;
+import br.uece.clinica.util.Marca;
 
+/** Ponto de entrada. Os dados vêm do SQLite (clinica.db): paciente entra com CPF e médico com CRM. */
 public class ClinicaApp extends Application {
-    private Stage stage;
-    private Clinica clinica;
-
     @Override
-    public void start(Stage primaryStage) {
-        this.stage = primaryStage;
-        Banco.getConnection();
-        this.clinica = Clinica.comBanco();
-
-        stage.setTitle("Policlínica");
-        stage.setMinWidth(980);
+    public void start(Stage stage) {
+        Clinica clinica = Clinica.comBanco();
+        stage.setTitle(Marca.NOME);
+        stage.setMinWidth(1024);
         stage.setMinHeight(680);
-        mostrarLogin();
+        stage.setWidth(1180);
+        stage.setHeight(760);
+        Navegador nav = new Navegador(stage, clinica);
+        nav.irLogin();
         stage.show();
     }
 
     @Override
-    public  void stop(){
+    public void stop() {
         Banco.fechar();
     }
 
-    Clinica getClinica() { return clinica; }
-
-    private void trocar(Parent raiz) {
-        Scene cena = stage.getScene();
-        if (cena == null) {
-            cena = new Scene(raiz, 1120, 740);
-            cena.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
-            stage.setScene(cena);
-        } else {
-            cena.setRoot(raiz);
-        }
+    public static void main(String[] args) {
+        launch(args);
     }
-
-    void mostrarLogin() { trocar(new LoginView(this, "")); }
-
-    void mostrarLogin(String cpfPreenchido) { trocar(new LoginView(this, cpfPreenchido)); }
-
-    void mostrarLoginMedico(String crmPreenchido) { trocar(new LoginView(this, "", crmPreenchido, true)); }
-
-    void mostrarCadastro() { trocar(new CadastroView(this)); }
-
-    void mostrarCadastroMedico() { trocar(new CadastroMedicoView(this)); }
-
-    void entrar(Paciente paciente) { trocar(new PainelView(this, paciente)); }
-
-    void entrarMedico(Medico medico) { trocar(new PainelMedicoView(this, medico)); }
 }
