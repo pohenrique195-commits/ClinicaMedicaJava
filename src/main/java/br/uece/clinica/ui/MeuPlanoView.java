@@ -13,6 +13,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
@@ -182,8 +183,7 @@ final class MeuPlanoView {
             @Override public Medico fromString(String s) { return null; }
         });
         combo.getSelectionModel().selectFirst();
-        TextField data = UiStyles.input("dd/mm/aaaa");
-        data.setText(Formato.data(LocalDate.now().plusDays(1)));
+        DatePicker data = UiStyles.dataPicker(LocalDate.now().plusDays(1), LocalDate.now(), null);
         Button agendar = UiStyles.larguraTotal(UiStyles.primario("Agendar"));
 
         c.getChildren().addAll(UiStyles.titulo("Agendar nova consulta", 19),
@@ -199,7 +199,7 @@ final class MeuPlanoView {
             combo.valueProperty().addListener((o, a, b) -> atualizar.run());
             atualizar.run();
             c.getChildren().addAll(UiStyles.caixaInfo(info), agendar);
-            agendar.setOnAction(e -> agendar(combo.getValue(), data.getText(), false));
+            agendar.setOnAction(e -> agendar(combo.getValue(), data.getEditor().getText(), false));
             return c;
         }
 
@@ -215,7 +215,7 @@ final class MeuPlanoView {
 
         Runnable atualizar = () -> {
             Medico m = combo.getValue();
-            LocalDate d = Formato.lerData(data.getText());
+            LocalDate d = Formato.lerData(data.getEditor().getText());
             YearMonth ym = d == null ? mes : YearMonth.from(d);
             detPart.setText("(" + Formato.moeda(m == null ? 0 : m.getValorConsulta()) + ", conta após o atendimento)");
             boolean atende = m != null && m.atende(p.getPlano());
@@ -231,10 +231,10 @@ final class MeuPlanoView {
             else rbPart.setSelected(true);
         };
         combo.valueProperty().addListener((o, a, b) -> atualizar.run());
-        data.textProperty().addListener((o, a, b) -> atualizar.run());
+        data.getEditor().textProperty().addListener((o, a, b) -> atualizar.run());
         atualizar.run();
         c.getChildren().addAll(opPlano, opPart, agendar);
-        agendar.setOnAction(e -> agendar(combo.getValue(), data.getText(), rbPlano.isSelected()));
+        agendar.setOnAction(e -> agendar(combo.getValue(), data.getEditor().getText(), rbPlano.isSelected()));
         return c;
     }
 

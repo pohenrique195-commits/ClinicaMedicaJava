@@ -241,6 +241,30 @@ public final class UiStyles {
         return t;
     }
 
+    /** Campo de data com calendário (DatePicker), digitável no formato dd/mm/aaaa. */
+    public static DatePicker dataPicker(java.time.LocalDate inicial, java.time.LocalDate minimo, java.time.LocalDate maximo) {
+        DatePicker dp = new DatePicker();
+        dp.setPromptText("dd/mm/aaaa");
+        dp.setMaxWidth(Double.MAX_VALUE);
+        dp.setConverter(new javafx.util.StringConverter<>() {
+            @Override public String toString(java.time.LocalDate d) { return d == null ? "" : Formato.data(d); }
+            @Override public java.time.LocalDate fromString(String s) { return Formato.lerData(s); }
+        });
+        dp.setDayCellFactory(v -> new DateCell() {
+            @Override public void updateItem(java.time.LocalDate d, boolean vazio) {
+                super.updateItem(d, vazio);
+                boolean fora = !vazio && ((minimo != null && d.isBefore(minimo)) || (maximo != null && d.isAfter(maximo)));
+                setDisable(fora);
+                if (fora) setStyle("-fx-opacity: 0.4;");
+            }
+        });
+        dp.setStyle("-fx-background-color: white; -fx-background-radius: 6; -fx-border-radius: 6; -fx-border-color: " + BORDA
+                + "; -fx-border-width: 1; -fx-font-size: 14px; -fx-focus-color: transparent; -fx-faint-focus-color: transparent;");
+        dp.getEditor().setStyle("-fx-background-color: transparent; -fx-padding: 9 10 9 10; -fx-font-size: 14px;");
+        dp.setValue(inicial);
+        return dp;
+    }
+
     public static <T> ComboBox<T> combo() {
         ComboBox<T> c = new ComboBox<>();
         c.setMaxWidth(Double.MAX_VALUE);

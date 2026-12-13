@@ -5,6 +5,7 @@ import br.uece.clinica.model.planos.Plano;
 import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
@@ -27,7 +28,7 @@ public final class CadastroPacienteView {
 
     public static Parent criar(Navegador nav) {
         TextField nome = UiStyles.input("");
-        TextField nascimento = UiStyles.input("dd/mm/aaaa");
+        DatePicker nascimento = UiStyles.dataPicker(null, null, LocalDate.now().minusDays(1));
         nascimento.setPrefWidth(150);
         nascimento.setMinWidth(150);
         HBox.setHgrow(nome, Priority.ALWAYS);
@@ -73,7 +74,7 @@ public final class CadastroPacienteView {
         Button voltar = UiStyles.outline("Voltar ao login");
         voltar.setOnAction(e -> nav.irLogin());
         cadastrar.setOnAction(e -> {
-            LocalDate nasc = Formato.lerData(nascimento.getText());
+            LocalDate nasc = Formato.lerData(nascimento.getEditor().getText());
             if (nasc == null) { Dialogos.erro("Informe a data de nascimento no formato dd/mm/aaaa."); return; }
             Plano plano = (Plano) grupo.getSelectedToggle().getUserData();
             try {

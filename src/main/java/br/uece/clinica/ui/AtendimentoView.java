@@ -12,6 +12,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -80,13 +81,11 @@ final class AtendimentoView {
     private Node cartaoAgenda(List<Consulta> lista) {
         VBox c = UiStyles.card();
         c.setSpacing(0);
-        TextField campo = UiStyles.input("dd/mm/aaaa");
-        campo.setText(Formato.data(dia));
-        campo.setPrefWidth(112);
-        campo.setMaxWidth(112);
-        campo.setStyle(campo.getStyle() + " -fx-padding: 6 10 6 10;");
+        DatePicker campo = UiStyles.dataPicker(dia, null, null);
+        campo.setPrefWidth(150);
+        campo.setMaxWidth(150);
         campo.setOnAction(e -> {
-            LocalDate d = Formato.lerData(campo.getText());
+            LocalDate d = Formato.lerData(campo.getEditor().getText());
             if (d == null) { Dialogos.erro("Informe uma data válida (dd/mm/aaaa)."); return; }
             dia = d;
             selecionada = null;

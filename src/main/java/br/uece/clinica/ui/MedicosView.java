@@ -10,6 +10,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
@@ -38,7 +39,7 @@ final class MedicosView {
 
     private final VBox lista = new VBox(14);
     private final Label lblMedico = UiStyles.muted("");
-    private final TextField campoData = UiStyles.input("dd/mm/aaaa");
+    private final DatePicker campoData = UiStyles.dataPicker(LocalDate.now().plusDays(1), LocalDate.now(), null);
     private final HBox vagasBox = new HBox();
     /** Só a ação que cabe à data escolhida: agendar (há vaga) ou lista de espera (agenda lotada). */
     private final VBox acoesBox = new VBox(12);
@@ -90,8 +91,7 @@ final class MedicosView {
         HBox colunas = new HBox(18, esquerda, direita);
         colunas.setFillHeight(false);
 
-        campoData.setText(Formato.data(LocalDate.now().plusDays(1)));
-        campoData.textProperty().addListener((o, a, b) -> atualizarVagas());
+        campoData.getEditor().textProperty().addListener((o, a, b) -> atualizarVagas());
         var inicial = buscarMedicos("");
         selecionado = inicial.isEmpty() ? null : inicial.get(0);
         renderLista("");
@@ -177,7 +177,7 @@ final class MedicosView {
     }
 
     private void atualizarVagas() {
-        LocalDate d = Formato.lerData(campoData.getText());
+        LocalDate d = Formato.lerData(campoData.getEditor().getText());
         Label b;
         if (selecionado == null) {
             b = UiStyles.badgeNeutro("Selecione um médico");
@@ -202,7 +202,7 @@ final class MedicosView {
 
     private void agendar() {
         if (selecionado == null) { Dialogos.erro("Selecione um médico."); return; }
-        LocalDate data = Formato.lerData(campoData.getText());
+        LocalDate data = Formato.lerData(campoData.getEditor().getText());
         try {
             boolean usarPlano = soMeuPlano && Catalogo.planoCobre(paciente, selecionado, data);
             Consulta c = clinica.agendar(paciente, selecionado, data, usarPlano);
@@ -219,9 +219,9 @@ final class MedicosView {
     private void entrarNaEspera() {
         if (selecionado == null) { Dialogos.erro("Selecione um médico."); return; }
         try {
-            int posicao = clinica.entrarListaEspera(paciente, selecionado, Formato.lerData(campoData.getText()));
+            int posicao = clinica.entrarListaEspera(paciente, selecionado, Formato.lerData(campoData.getEditor().getText()));
             Dialogos.info("Lista de espera", "Você entrou na lista de espera de " + selecionado.getNome() + " para "
-                    + campoData.getText().trim() + " (posição " + posicao + "). Avisaremos se uma vaga abrir.");
+                    + campoData.getEditor().getText().trim() + " (posição " + posicao + "). Avisaremos se uma vaga abrir.");
         } catch (ClinicaException ex) {
             Dialogos.erro(ex.getMessage());
         }
