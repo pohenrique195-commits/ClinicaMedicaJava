@@ -6,6 +6,7 @@ import br.uece.clinica.model.Mensagem;
 import br.uece.clinica.model.Paciente;
 import br.uece.clinica.model.enums.StatusConsulta;
 import br.uece.clinica.model.planos.Plano;
+import br.uece.clinica.repository.Persistencia;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

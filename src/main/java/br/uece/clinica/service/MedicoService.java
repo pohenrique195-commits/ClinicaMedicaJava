@@ -5,6 +5,7 @@ import br.uece.clinica.model.Medico;
 import br.uece.clinica.model.Paciente;
 import br.uece.clinica.model.enums.Planos;
 import br.uece.clinica.model.especialidades.Especialidade;
+import br.uece.clinica.repository.Persistencia;
 
 import java.util.ArrayList;
 import java.util.Collection;

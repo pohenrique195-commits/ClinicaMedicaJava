@@ -142,6 +142,64 @@ class PersistenciaTest {
         assertEquals(StatusConsulta.CANCELADA, c2.getEstado());
     }
 
+    private static final String[] CPFS = {"11111111111", "22222222222", "33333333333", "44444444444", "55555555555"};
+
+    private static LocalDate diaLotado() { return LocalDate.now().plusDays(3); }
+
+    /** Médico com limite de 3 por dia, três pacientes com consulta no dia (0, 1, 2) e dois na fila (3, 4). */
+    private static Clinica montarAgendaLotadaComFila() throws ClinicaException {
+        Clinica c = Clinica.comBanco();
+        Medico m = c.cadastrarMedico("Dra. Helena", CRM, new Cardiologia(), List.of(Planos.ESSENCIAL), 100, "abcd");
+        Paciente[] ps = new Paciente[5];
+        for (int i = 0; i < 5; i++)
+            ps[i] = c.cadastrarPaciente("Paciente " + i, LocalDate.of(1990, 1, 1 + i), CPFS[i], "1234", new Essencial());
+        for (int i = 0; i < 3; i++) c.agendar(ps[i], m, diaLotado(), false);
+        assertEquals(1, c.entrarListaEspera(ps[3], m, diaLotado()));
+        assertEquals(2, c.entrarListaEspera(ps[4], m, diaLotado()));
+        return c;
+    }
+
+    @Test
+    void listaDeEsperaSobreviveAoReinicioNaMesmaOrdem() throws ClinicaException {
+        montarAgendaLotadaComFila();
+        Clinica depois = reiniciar();
+        Medico m = depois.loginMedico(CRM, "abcd");
+        assertEquals(2, depois.getListaEspera(m, diaLotado()).size());
+        assertEquals(1, depois.posicaoNaFila(depois.loginPaciente(CPFS[3], "1234"), m, diaLotado()));
+        assertEquals(2, depois.posicaoNaFila(depois.loginPaciente(CPFS[4], "1234"), m, diaLotado()));
+        assertEquals(0, depois.posicaoNaFila(depois.loginPaciente(CPFS[0], "1234"), m, diaLotado()));
+    }
+
+    @Test
+    void cancelamentoPromoveOPrimeiroDaFilaEIssoFicaGravado() throws ClinicaException {
+        Clinica antes = montarAgendaLotadaComFila();
+        Paciente a = antes.loginPaciente(CPFS[0], "1234");
+        antes.cancelar(a, a.getConsultas().get(0));
+        Clinica depois = reiniciar();
+        Medico m = depois.loginMedico(CRM, "abcd");
+        Paciente d = depois.loginPaciente(CPFS[3], "1234");
+        Paciente e = depois.loginPaciente(CPFS[4], "1234");
+        assertEquals(0, depois.posicaoNaFila(d, m, diaLotado()));
+        assertEquals(1, depois.posicaoNaFila(e, m, diaLotado()));
+        assertEquals(1, depois.getListaEspera(m, diaLotado()).size());
+        assertEquals(1, d.getConsultas().size());
+        assertEquals(StatusConsulta.AGENDADA, d.getConsultas().get(0).getEstado());
+        assertEquals(diaLotado(), d.getConsultas().get(0).getData());
+        assertEquals(0, e.getConsultas().size());
+    }
+
+    @Test
+    void sairDaListaDeEsperaFicaGravado() throws ClinicaException {
+        Clinica antes = montarAgendaLotadaComFila();
+        Medico m = antes.loginMedico(CRM, "abcd");
+        antes.sairDaListaEspera(antes.loginPaciente(CPFS[3], "1234"), m, diaLotado());
+        Clinica depois = reiniciar();
+        Medico m2 = depois.loginMedico(CRM, "abcd");
+        assertEquals(1, depois.getListaEspera(m2, diaLotado()).size());
+        assertEquals(1, depois.posicaoNaFila(depois.loginPaciente(CPFS[4], "1234"), m2, diaLotado()));
+        assertEquals(0, depois.posicaoNaFila(depois.loginPaciente(CPFS[3], "1234"), m2, diaLotado()));
+    }
+
     private static Consulta achar(Paciente p, String id) {
         return p.getConsultas().stream().filter(c -> c.getId().equals(id)).findFirst().orElseThrow();
     }

@@ -4,6 +4,7 @@ import br.uece.clinica.exception.ClinicaException;
 import br.uece.clinica.model.Avaliacao;
 import br.uece.clinica.model.Conta;
 import br.uece.clinica.model.Consulta;
+import br.uece.clinica.model.EntradaEspera;
 import br.uece.clinica.model.Medico;
 import br.uece.clinica.model.Mensagem;
 import br.uece.clinica.model.Paciente;
@@ -11,6 +12,8 @@ import br.uece.clinica.model.Prontuario;
 import br.uece.clinica.model.enums.Planos;
 import br.uece.clinica.model.especialidades.Especialidade;
 import br.uece.clinica.model.planos.Plano;
+import br.uece.clinica.repository.Persistencia;
+import br.uece.clinica.repository.PersistenciaBanco;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -56,7 +59,20 @@ public class Clinica {
         PersistenciaBanco banco = new PersistenciaBanco();
         Clinica clinica = new Clinica(banco);
         banco.carregar(clinica.medicos, clinica.pacientes, clinica.consultas);
+        clinica.restaurarListaEspera(banco.listarFila());
         return clinica;
+    }
+
+    /** Devolve à fila as entradas gravadas no banco, ignorando datas que já passaram. */
+    private void restaurarListaEspera(List<EntradaEspera> entradas) {
+        LocalDate hoje = LocalDate.now();
+        for (EntradaEspera e : entradas) {
+            if (e.getData().isBefore(hoje)) continue;
+            Medico medico = medicos.stream().filter(m -> m.getCRM().equals(e.getMedicoCrm())).findFirst().orElse(null);
+            Paciente paciente = pacientes.stream().filter(p -> p.getCpf().equals(e.getPacienteCpf())).findFirst().orElse(null);
+            if (medico != null && paciente != null)
+                listaEsperaService.restaurar(medico, e.getData(), paciente, e.getInscritoEm());
+        }
     }
 
     public void adicionarMedico(Medico medico) { medicoService.adicionarMedico(medico); }

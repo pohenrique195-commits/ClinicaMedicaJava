@@ -4,6 +4,7 @@ import br.uece.clinica.exception.ClinicaException;
 import br.uece.clinica.model.Avaliacao;
 import br.uece.clinica.model.Consulta;
 import br.uece.clinica.model.Paciente;
+import br.uece.clinica.repository.Persistencia;
 
 public class AvaliacaoService {
     private final Persistencia persistencia;

@@ -5,6 +5,7 @@ import br.uece.clinica.model.Consulta;
 import br.uece.clinica.model.Medico;
 import br.uece.clinica.model.Mensagem;
 import br.uece.clinica.model.Paciente;
+import br.uece.clinica.repository.Persistencia;
 import br.uece.clinica.service.Clinica.EntradaFila;
 
 import java.time.LocalDate;
@@ -36,7 +37,9 @@ public class ListaEsperaService {
         LinkedList<EntradaFila> fila = listasEspera.computeIfAbsent(chave(medico, data), k -> new LinkedList<>());
         if (fila.stream().anyMatch(e -> ServiceUtil.mesmo(e.paciente(), paciente)))
             throw new ClinicaException("Você já está na lista de espera desta data.");
-        fila.addLast(new EntradaFila(paciente, LocalDate.now()));
+        LocalDate hoje = LocalDate.now();
+        persistencia.salvarNaFila(medico, data, paciente, hoje);
+        fila.addLast(new EntradaFila(paciente, hoje));
         return fila.size();
     }
 
@@ -62,13 +65,21 @@ public class ListaEsperaService {
 
     public void removerDaFila(Paciente p, Medico m, LocalDate d) {
         LinkedList<EntradaFila> fila = listasEspera.get(chave(m, d));
-        if (fila != null) fila.removeIf(e -> ServiceUtil.mesmo(e.paciente(), p));
+        if (fila != null && fila.removeIf(e -> ServiceUtil.mesmo(e.paciente(), p)))
+            persistencia.removerDaFila(m, d, p);
+    }
+
+    /** Recoloca na fila, sem gravar de novo, uma entrada lida do banco ao abrir o programa. */
+    void restaurar(Medico medico, LocalDate data, Paciente paciente, LocalDate inscritoEm) {
+        listasEspera.computeIfAbsent(chave(medico, data), k -> new LinkedList<>())
+                .addLast(new EntradaFila(paciente, inscritoEm));
     }
 
     public void promoverPrimeiroDaFila(Medico medico, LocalDate data) {
         LinkedList<EntradaFila> fila = listasEspera.get(chave(medico, data));
         while (fila != null && !fila.isEmpty() && agenda.vagasLivres(medico, data) > 0) {
             Paciente proximo = fila.pollFirst().paciente();
+            persistencia.removerDaFila(medico, data, proximo);
             if (agenda.temConsultaAtiva(proximo, medico, data)) continue;
             boolean usaPlano = medico.atende(proximo.getPlano())
                     && proximo.consultasPlanoDisponiveis(YearMonth.from(data)) > 0;

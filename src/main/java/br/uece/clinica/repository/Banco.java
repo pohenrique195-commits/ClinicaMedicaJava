@@ -47,6 +47,7 @@ public final class Banco {
         TableUtils.createTableIfNotExists(conexao, Mensagem.class);
         TableUtils.createTableIfNotExists(conexao, Conta.class);
         TableUtils.createTableIfNotExists(conexao, Avaliacao.class);
+        TableUtils.createTableIfNotExists(conexao, EntradaEspera.class);
     }
 
     public static boolean estaVazio() {

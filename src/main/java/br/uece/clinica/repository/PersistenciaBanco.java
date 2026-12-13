@@ -1,24 +1,18 @@
-package br.uece.clinica.service;
+package br.uece.clinica.repository;
 
 import br.uece.clinica.exception.RepositoryException;
 import br.uece.clinica.model.Avaliacao;
 import br.uece.clinica.model.Conta;
 import br.uece.clinica.model.Consulta;
+import br.uece.clinica.model.EntradaEspera;
 import br.uece.clinica.model.Medico;
 import br.uece.clinica.model.Mensagem;
 import br.uece.clinica.model.Paciente;
 import br.uece.clinica.model.Prontuario;
-import br.uece.clinica.repository.AvaliacaoRepository;
-import br.uece.clinica.repository.Banco;
-import br.uece.clinica.repository.ConsultaRepository;
-import br.uece.clinica.repository.ContaRepository;
-import br.uece.clinica.repository.MedicoRepository;
-import br.uece.clinica.repository.MensagemRepository;
-import br.uece.clinica.repository.PacienteRepository;
-import br.uece.clinica.repository.ProntuarioRepository;
 import com.j256.ormlite.misc.TransactionManager;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -33,6 +27,7 @@ public class PersistenciaBanco implements Persistencia {
     private final ContaRepository contas = new ContaRepository();
     private final AvaliacaoRepository avaliacoes = new AvaliacaoRepository();
     private final MensagemRepository mensagens = new MensagemRepository();
+    private final ListaEsperaRepository fila = new ListaEsperaRepository();
 
     @Override public void salvar(Medico m)      { medicos.salvar(m); }
     @Override public void salvar(Paciente p)    { pacientes.salvar(p); }
@@ -41,6 +36,19 @@ public class PersistenciaBanco implements Persistencia {
     @Override public void salvar(Conta c)       { contas.salvar(c); }
     @Override public void salvar(Avaliacao a)   { avaliacoes.salvar(a); }
     @Override public void salvar(Mensagem m)    { mensagens.salvar(m); }
+
+    @Override
+    public void salvarNaFila(Medico medico, LocalDate data, Paciente paciente, LocalDate inscritoEm) {
+        fila.salvar(new EntradaEspera(medico, data, paciente, inscritoEm));
+    }
+
+    @Override
+    public void removerDaFila(Medico medico, LocalDate data, Paciente paciente) {
+        fila.remover(medico.getCRM(), data, paciente.getCpf());
+    }
+
+    /** As entradas da lista de espera gravadas, na ordem da fila. */
+    public List<EntradaEspera> listarFila() { return fila.listarTodas(); }
 
     @Override
     public void emTransacao(Runnable acao) {

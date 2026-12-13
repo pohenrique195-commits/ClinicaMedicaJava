@@ -3,6 +3,7 @@ package br.uece.clinica.service;
 import br.uece.clinica.model.Medico;
 import br.uece.clinica.model.Mensagem;
 import br.uece.clinica.model.Paciente;
+import br.uece.clinica.repository.Persistencia;
 
 import java.text.Normalizer;
 import java.time.format.DateTimeFormatter;

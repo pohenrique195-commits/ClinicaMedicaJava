@@ -4,6 +4,7 @@ import br.uece.clinica.exception.ClinicaException;
 import br.uece.clinica.model.Conta;
 import br.uece.clinica.model.Mensagem;
 import br.uece.clinica.model.Paciente;
+import br.uece.clinica.repository.Persistencia;
 
 public class ContaService {
     private final Persistencia persistencia;
